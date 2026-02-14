@@ -11,12 +11,28 @@ import * as Contracts from "./index.js";
 declare module "@nomicfoundation/hardhat-ethers/types" {
   interface HardhatEthersHelpers extends HardhatEthersHelpersBase {
   getContractFactory(name: 'Counter', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.Counter__factory>
+getContractFactory(name: 'IERC5192', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IERC5192__factory>
+getContractFactory(name: 'ServiceBookingNFT', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceBookingNFT__factory>
+getContractFactory(name: 'ISignatureTransfer', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ISignatureTransfer__factory>
+getContractFactory(name: 'ServiceMarketplace', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceMarketplace__factory>
 
   getContractAt(name: 'Counter', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.Counter>
+getContractAt(name: 'IERC5192', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IERC5192>
+getContractAt(name: 'ServiceBookingNFT', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceBookingNFT>
+getContractAt(name: 'ISignatureTransfer', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ISignatureTransfer>
+getContractAt(name: 'ServiceMarketplace', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceMarketplace>
 
   deployContract(name: 'Counter', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.Counter>
+deployContract(name: 'IERC5192', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
+deployContract(name: 'ServiceBookingNFT', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFT>
+deployContract(name: 'ISignatureTransfer', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ISignatureTransfer>
+deployContract(name: 'ServiceMarketplace', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceMarketplace>
 
   deployContract(name: 'Counter', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.Counter>
+deployContract(name: 'IERC5192', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
+deployContract(name: 'ServiceBookingNFT', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFT>
+deployContract(name: 'ISignatureTransfer', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ISignatureTransfer>
+deployContract(name: 'ServiceMarketplace', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceMarketplace>
 
     // default types
     getContractFactory(
