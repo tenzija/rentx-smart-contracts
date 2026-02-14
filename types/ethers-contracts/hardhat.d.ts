@@ -10,22 +10,46 @@ import * as Contracts from "./index.js";
 
 declare module "@nomicfoundation/hardhat-ethers/types" {
   interface HardhatEthersHelpers extends HardhatEthersHelpersBase {
-  getContractFactory(name: 'IERC5192', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IERC5192__factory>
+  getContractFactory(name: 'AlwaysValid1271Signer', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.AlwaysValid1271Signer__factory>
+getContractFactory(name: 'FeeOnTransferERC20', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.FeeOnTransferERC20__factory>
+getContractFactory(name: 'MockERC20', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockERC20__factory>
+getContractFactory(name: 'MockPermit2', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockPermit2__factory>
+getContractFactory(name: 'IWithdrawableMarketplace', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IWithdrawableMarketplace__factory>
+getContractFactory(name: 'ReentrantWithdrawer', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ReentrantWithdrawer__factory>
+getContractFactory(name: 'IERC5192', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IERC5192__factory>
 getContractFactory(name: 'ServiceBookingNFT', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceBookingNFT__factory>
 getContractFactory(name: 'ISignatureTransfer', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ISignatureTransfer__factory>
 getContractFactory(name: 'ServiceMarketplace', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceMarketplace__factory>
 
-  getContractAt(name: 'IERC5192', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IERC5192>
+  getContractAt(name: 'AlwaysValid1271Signer', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.AlwaysValid1271Signer>
+getContractAt(name: 'FeeOnTransferERC20', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.FeeOnTransferERC20>
+getContractAt(name: 'MockERC20', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockERC20>
+getContractAt(name: 'MockPermit2', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockPermit2>
+getContractAt(name: 'IWithdrawableMarketplace', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IWithdrawableMarketplace>
+getContractAt(name: 'ReentrantWithdrawer', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ReentrantWithdrawer>
+getContractAt(name: 'IERC5192', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IERC5192>
 getContractAt(name: 'ServiceBookingNFT', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceBookingNFT>
 getContractAt(name: 'ISignatureTransfer', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ISignatureTransfer>
 getContractAt(name: 'ServiceMarketplace', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceMarketplace>
 
-  deployContract(name: 'IERC5192', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
+  deployContract(name: 'AlwaysValid1271Signer', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.AlwaysValid1271Signer>
+deployContract(name: 'FeeOnTransferERC20', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.FeeOnTransferERC20>
+deployContract(name: 'MockERC20', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockERC20>
+deployContract(name: 'MockPermit2', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockPermit2>
+deployContract(name: 'IWithdrawableMarketplace', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IWithdrawableMarketplace>
+deployContract(name: 'ReentrantWithdrawer', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReentrantWithdrawer>
+deployContract(name: 'IERC5192', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
 deployContract(name: 'ServiceBookingNFT', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFT>
 deployContract(name: 'ISignatureTransfer', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ISignatureTransfer>
 deployContract(name: 'ServiceMarketplace', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceMarketplace>
 
-  deployContract(name: 'IERC5192', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
+  deployContract(name: 'AlwaysValid1271Signer', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.AlwaysValid1271Signer>
+deployContract(name: 'FeeOnTransferERC20', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.FeeOnTransferERC20>
+deployContract(name: 'MockERC20', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockERC20>
+deployContract(name: 'MockPermit2', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockPermit2>
+deployContract(name: 'IWithdrawableMarketplace', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IWithdrawableMarketplace>
+deployContract(name: 'ReentrantWithdrawer', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReentrantWithdrawer>
+deployContract(name: 'IERC5192', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
 deployContract(name: 'ServiceBookingNFT', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFT>
 deployContract(name: 'ISignatureTransfer', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ISignatureTransfer>
 deployContract(name: 'ServiceMarketplace', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceMarketplace>

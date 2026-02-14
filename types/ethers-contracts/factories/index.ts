@@ -3,3 +3,4 @@
 /* eslint-disable */
 export * as serviceBookingNftSol from './ServiceBookingNFT.sol/index.js';
 export * as serviceMarketplaceSol from './ServiceMarketplace.sol/index.js';
+export * as mocks from './mocks/index.js';
