@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import hre from "hardhat";
+import type { TypedDataDomain, TypedDataField } from "ethers";
 
 const { ethers, networkHelpers } = await hre.network.connect();
 
@@ -14,8 +15,8 @@ type LineItem = {
   units: bigint;
   provider: string;
   price: bigint;
-  offchainRef: string;   // bytes32 hex
-  metadataHash: string;  // bytes32 hex
+  offchainRef: string; // bytes32 hex
+  metadataHash: string; // bytes32 hex
   transferable: boolean;
 };
 
@@ -40,7 +41,18 @@ const abi = ethers.AbiCoder.defaultAbiCoder();
 function hashLineItem(item: LineItem): string {
   return ethers.keccak256(
     abi.encode(
-      ["bytes32", "uint8", "uint64", "uint64", "uint32", "address", "uint256", "bytes32", "bytes32", "bool"],
+      [
+        "bytes32",
+        "uint8",
+        "uint64",
+        "uint64",
+        "uint32",
+        "address",
+        "uint256",
+        "bytes32",
+        "bytes32",
+        "bool",
+      ],
       [
         LINE_ITEM_TYPEHASH,
         item.serviceType,
@@ -71,14 +83,14 @@ async function signQuote(params: {
 }) {
   const itemsHash = hashItems(params.items);
 
-  const domain = {
+  const domain: TypedDataDomain = {
     name: "ServiceMarketplace",
     version: "1",
     chainId: params.chainId,
     verifyingContract: params.marketplaceAddress,
-  } as const;
+  };
 
-  const types = {
+  const types: Record<string, TypedDataField[]> = {
     Quote: [
       { name: "payer", type: "address" },
       { name: "recipient", type: "address" },
@@ -88,19 +100,31 @@ async function signQuote(params: {
       { name: "expiresAt", type: "uint64" },
       { name: "itemsHash", type: "bytes32" },
     ],
-  } as const;
+  };
 
-  const message = { ...params.q, itemsHash } as const;
+  const message = { ...params.q, itemsHash };
 
   const digest = ethers.TypedDataEncoder.hash(domain, types, message);
-  const signature = await params.quoteSigner.signTypedData(domain, types, message);
+  const signature = await params.quoteSigner.signTypedData(
+    domain,
+    types,
+    message,
+  );
 
   return { itemsHash, digest, signature };
 }
 
 describe("ServiceMarketplace", function () {
   async function deployFixture() {
-    const [admin, payer, relayer, quoteSigner, feeRecipient, provider1, provider2] = await ethers.getSigners();
+    const [
+      admin,
+      payer,
+      relayer,
+      quoteSigner,
+      feeRecipient,
+      provider1,
+      provider2,
+    ] = await ethers.getSigners();
     const chainId = (await ethers.provider.getNetwork()).chainId;
 
     const bookingNFT = await ethers.deployContract("ServiceBookingNFT", [
@@ -112,8 +136,14 @@ describe("ServiceMarketplace", function () {
     ]);
 
     const permit2 = await ethers.deployContract("MockPermit2", []);
-    const erc20 = await ethers.deployContract("MockERC20", ["Mock USD", "mUSD"]);
-    const feeToken = await ethers.deployContract("FeeOnTransferERC20", ["Fee Token", "FEE"]);
+    const erc20 = await ethers.deployContract("MockERC20", [
+      "Mock USD",
+      "mUSD",
+    ]);
+    const feeToken = await ethers.deployContract("FeeOnTransferERC20", [
+      "Fee Token",
+      "FEE",
+    ]);
 
     const protocolFeeBps = 200n;
 
@@ -129,7 +159,9 @@ describe("ServiceMarketplace", function () {
 
     // Grant MINTER_ROLE to marketplace
     const MINTER_ROLE = await bookingNFT.MINTER_ROLE();
-    await bookingNFT.connect(admin).grantRole(MINTER_ROLE, await marketplace.getAddress());
+    await bookingNFT
+      .connect(admin)
+      .grantRole(MINTER_ROLE, await marketplace.getAddress());
 
     return {
       chainId,
@@ -179,28 +211,47 @@ describe("ServiceMarketplace", function () {
   }
 
   it("admin setters: only OPERATOR_ROLE, validate inputs, emit events", async function () {
-    const { marketplace, admin, payer } = await networkHelpers.loadFixture(deployFixture);
+    const { marketplace, admin, payer } =
+      await networkHelpers.loadFixture(deployFixture);
 
     const OPERATOR_ROLE = await marketplace.OPERATOR_ROLE();
 
     await expect(marketplace.connect(payer).setFeeRecipient(payer.address))
-      .to.be.revertedWithCustomError(marketplace, "AccessControlUnauthorizedAccount")
+      .to.be.revertedWithCustomError(
+        marketplace,
+        "AccessControlUnauthorizedAccount",
+      )
       .withArgs(payer.address, OPERATOR_ROLE);
 
-    await expect(marketplace.connect(admin).setQuoteSigner(ethers.ZeroAddress)).to.be.revertedWith("signer=0");
-    await expect(marketplace.connect(admin).setFeeRecipient(ethers.ZeroAddress)).to.be.revertedWith("recipient=0");
-    await expect(marketplace.connect(admin).setProtocolFeeBps(10_001)).to.be.revertedWith("fee too high");
+    await expect(
+      marketplace.connect(admin).setQuoteSigner(ethers.ZeroAddress),
+    ).to.be.revertedWith("signer=0");
+    await expect(
+      marketplace.connect(admin).setFeeRecipient(ethers.ZeroAddress),
+    ).to.be.revertedWith("recipient=0");
+    await expect(
+      marketplace.connect(admin).setProtocolFeeBps(10_001),
+    ).to.be.revertedWith("fee too high");
 
     await expect(marketplace.connect(admin).setPermit2(ethers.ZeroAddress))
       .to.emit(marketplace, "Permit2Updated")
       .withArgs(ethers.ZeroAddress);
 
-    expect(lower(await marketplace.permit2())).to.equal(lower(ethers.ZeroAddress));
+    expect(lower(await marketplace.permit2())).to.equal(
+      lower(ethers.ZeroAddress),
+    );
   });
 
   it("pause/unpause blocks purchase (EnforcedPause)", async function () {
-    const { marketplace, admin, payer, quoteSigner, provider1, provider2, chainId } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      admin,
+      payer,
+      quoteSigner,
+      provider1,
+      provider2,
+      chainId,
+    } = await networkHelpers.loadFixture(deployFixture);
 
     await marketplace.connect(admin).pause();
 
@@ -225,13 +276,25 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature, { value: total }))
-      .to.be.revertedWithCustomError(marketplace, "EnforcedPause");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(q, [...items], signature, { value: total }),
+    ).to.be.revertedWithCustomError(marketplace, "EnforcedPause");
   });
 
   it("purchase (native): happy path mints NFTs, updates pending, emits Purchased, marks nonce used", async function () {
-    const { marketplace, bookingNFT, chainId, payer, quoteSigner, feeRecipient, provider1, provider2, protocolFeeBps } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      bookingNFT,
+      chainId,
+      payer,
+      quoteSigner,
+      feeRecipient,
+      provider1,
+      provider2,
+      protocolFeeBps,
+    } = await networkHelpers.loadFixture(deployFixture);
 
     const now = BigInt(await networkHelpers.time.latest());
     const items = makeItems(now, provider1.address, provider2.address);
@@ -254,7 +317,11 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature, { value: total }))
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(q, [...items], signature, { value: total }),
+    )
       .to.emit(marketplace, "Purchased")
       .withArgs(digest, q.payer, q.recipient, q.paymentToken, q.totalAmount, 2);
 
@@ -266,11 +333,19 @@ describe("ServiceMarketplace", function () {
     const provider1Amount = items[0].price - fee1;
     const provider2Amount = items[1].price - fee2;
 
-    expect(await marketplace.pending(feeRecipient.address, ethers.ZeroAddress)).to.equal(fee1 + fee2);
-    expect(await marketplace.pending(provider1.address, ethers.ZeroAddress)).to.equal(provider1Amount);
-    expect(await marketplace.pending(provider2.address, ethers.ZeroAddress)).to.equal(provider2Amount);
+    expect(
+      await marketplace.pending(feeRecipient.address, ethers.ZeroAddress),
+    ).to.equal(fee1 + fee2);
+    expect(
+      await marketplace.pending(provider1.address, ethers.ZeroAddress),
+    ).to.equal(provider1Amount);
+    expect(
+      await marketplace.pending(provider2.address, ethers.ZeroAddress),
+    ).to.equal(provider2Amount);
 
-    expect(await ethers.provider.getBalance(await marketplace.getAddress())).to.equal(total);
+    expect(
+      await ethers.provider.getBalance(await marketplace.getAddress()),
+    ).to.equal(total);
 
     expect(lower(await bookingNFT.ownerOf(1))).to.equal(lower(q.recipient));
     expect(lower(await bookingNFT.ownerOf(2))).to.equal(lower(q.recipient));
@@ -286,8 +361,15 @@ describe("ServiceMarketplace", function () {
   });
 
   it("purchase (native): payer must be msg.sender, msg.value must match", async function () {
-    const { marketplace, chainId, payer, relayer, quoteSigner, provider1, provider2 } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      chainId,
+      payer,
+      relayer,
+      quoteSigner,
+      provider1,
+      provider2,
+    } = await networkHelpers.loadFixture(deployFixture);
 
     const now = BigInt(await networkHelpers.time.latest());
     const items = makeItems(now, provider1.address, provider2.address);
@@ -310,11 +392,17 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(relayer).purchase(q, [...items], signature, { value: total }))
-      .to.be.revertedWith("native payer must be caller");
+    await expect(
+      marketplace
+        .connect(relayer)
+        .purchase(q, [...items], signature, { value: total }),
+    ).to.be.revertedWith("native payer must be caller");
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature, { value: total - 1n }))
-      .to.be.revertedWith("bad msg.value");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(q, [...items], signature, { value: total - 1n }),
+    ).to.be.revertedWith("bad msg.value");
   });
 
   it("quote validation: expired, recipient=0, nonce reuse, and invalid signature", async function () {
@@ -342,8 +430,11 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(qExpired, [...items], sigExpired, { value: total }))
-      .to.be.revertedWith("quote expired");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(qExpired, [...items], sigExpired, { value: total }),
+    ).to.be.revertedWith("quote expired");
 
     const qBadRecipient: Quote = {
       payer: payer.address,
@@ -362,8 +453,11 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(qBadRecipient, [...items], sigBadRecipient, { value: total }))
-      .to.be.revertedWith("recipient=0");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(qBadRecipient, [...items], sigBadRecipient, { value: total }),
+    ).to.be.revertedWith("recipient=0");
 
     // invalid signature: sign with different total
     const q: Quote = {
@@ -383,8 +477,11 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature, { value: total }))
-      .to.be.revertedWith("invalid quote sig");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(q, [...items], signature, { value: total }),
+    ).to.be.revertedWith("invalid quote sig");
   });
 
   it("purchase: nonce replay protection", async function () {
@@ -412,15 +509,31 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await marketplace.connect(payer).purchase(q, [...items], signature, { value: total });
+    await marketplace
+      .connect(payer)
+      .purchase(q, [...items], signature, { value: total });
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature, { value: total }))
-      .to.be.revertedWith("nonce used");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(q, [...items], signature, { value: total }),
+    ).to.be.revertedWith("nonce used");
   });
 
   it("purchase (ERC20): works with approvals; msg.sender can differ from payer; msg.value must be 0", async function () {
-    const { marketplace, bookingNFT, erc20, chainId, payer, relayer, quoteSigner, feeRecipient, provider1, provider2, protocolFeeBps } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      bookingNFT,
+      erc20,
+      chainId,
+      payer,
+      relayer,
+      quoteSigner,
+      feeRecipient,
+      provider1,
+      provider2,
+      protocolFeeBps,
+    } = await networkHelpers.loadFixture(deployFixture);
 
     const now = BigInt(await networkHelpers.time.latest());
     const items = makeItems(now, provider1.address, provider2.address);
@@ -446,32 +559,48 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature, { value: 1n }))
-      .to.be.revertedWith("no msg.value with ERC20");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(q, [...items], signature, { value: 1n }),
+    ).to.be.revertedWith("no msg.value with ERC20");
 
     await marketplace.connect(relayer).purchase(q, [...items], signature);
 
-    expect(await erc20.balanceOf(await marketplace.getAddress())).to.equal(total);
+    expect(await erc20.balanceOf(await marketplace.getAddress())).to.equal(
+      total,
+    );
 
     const fee1 = (items[0].price * protocolFeeBps) / 10_000n;
     const fee2 = (items[1].price * protocolFeeBps) / 10_000n;
 
-    expect(await marketplace.pending(feeRecipient.address, await erc20.getAddress())).to.equal(fee1 + fee2);
+    expect(
+      await marketplace.pending(feeRecipient.address, await erc20.getAddress()),
+    ).to.equal(fee1 + fee2);
 
     expect(lower(await bookingNFT.ownerOf(1))).to.equal(lower(payer.address));
     expect(lower(await bookingNFT.ownerOf(2))).to.equal(lower(payer.address));
   });
 
   it("purchase (ERC20): rejects fee-on-transfer tokens (nonce not consumed)", async function () {
-    const { marketplace, feeToken, chainId, payer, quoteSigner, provider1, provider2 } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      feeToken,
+      chainId,
+      payer,
+      quoteSigner,
+      provider1,
+      provider2,
+    } = await networkHelpers.loadFixture(deployFixture);
 
     const now = BigInt(await networkHelpers.time.latest());
     const items = makeItems(now, provider1.address, provider2.address);
     const total = items[0].price + items[1].price;
 
     await feeToken.connect(payer).mint(payer.address, total);
-    await feeToken.connect(payer).approve(await marketplace.getAddress(), total);
+    await feeToken
+      .connect(payer)
+      .approve(await marketplace.getAddress(), total);
 
     const q: Quote = {
       payer: payer.address,
@@ -490,14 +619,16 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await expect(marketplace.connect(payer).purchase(q, [...items], signature))
-      .to.be.revertedWith("fee-on-transfer not supported");
+    await expect(
+      marketplace.connect(payer).purchase(q, [...items], signature),
+    ).to.be.revertedWith("fee-on-transfer not supported");
 
     expect(await marketplace.nonceUsed(q.payer, q.nonce)).to.equal(false);
   });
 
   it("purchase: reverts on provider=0 and bad total; nonce not consumed", async function () {
-    const { marketplace, chainId, payer, quoteSigner, provider1 } = await networkHelpers.loadFixture(deployFixture);
+    const { marketplace, chainId, payer, quoteSigner, provider1 } =
+      await networkHelpers.loadFixture(deployFixture);
 
     const now = BigInt(await networkHelpers.time.latest());
 
@@ -532,10 +663,15 @@ describe("ServiceMarketplace", function () {
       items: badProviderItems,
     });
 
-    await expect(marketplace.connect(payer).purchase(qProvider0, badProviderItems, sig0, { value: 100n }))
-      .to.be.revertedWith("provider=0");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(qProvider0, badProviderItems, sig0, { value: 100n }),
+    ).to.be.revertedWith("provider=0");
 
-    expect(await marketplace.nonceUsed(qProvider0.payer, qProvider0.nonce)).to.equal(false);
+    expect(
+      await marketplace.nonceUsed(qProvider0.payer, qProvider0.nonce),
+    ).to.equal(false);
 
     const okItems: LineItem[] = [
       {
@@ -568,17 +704,32 @@ describe("ServiceMarketplace", function () {
       items: okItems,
     });
 
-    await expect(marketplace.connect(payer).purchase(qBadTotal, okItems, sigBadTotal, { value: 99n }))
-      .to.be.revertedWith("bad total");
+    await expect(
+      marketplace
+        .connect(payer)
+        .purchase(qBadTotal, okItems, sigBadTotal, { value: 99n }),
+    ).to.be.revertedWith("bad total");
 
-    expect(await marketplace.nonceUsed(qBadTotal.payer, qBadTotal.nonce)).to.equal(false);
+    expect(
+      await marketplace.nonceUsed(qBadTotal.payer, qBadTotal.nonce),
+    ).to.equal(false);
   });
 
   it("withdraw: reverts when nothing pending; works for ERC20 and native", async function () {
-    const { marketplace, chainId, payer, quoteSigner, erc20, feeRecipient, provider1, provider2 } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      chainId,
+      payer,
+      quoteSigner,
+      erc20,
+      feeRecipient,
+      provider1,
+      provider2,
+    } = await networkHelpers.loadFixture(deployFixture);
 
-    await expect(marketplace.connect(payer).withdraw(ethers.ZeroAddress)).to.be.revertedWith("nothing to withdraw");
+    await expect(
+      marketplace.connect(payer).withdraw(ethers.ZeroAddress),
+    ).to.be.revertedWith("nothing to withdraw");
 
     // native purchase => pending native
     const now = BigInt(await networkHelpers.time.latest());
@@ -602,26 +753,39 @@ describe("ServiceMarketplace", function () {
       items: [...items],
     });
 
-    await marketplace.connect(payer).purchase(q, [...items], signature, { value: total });
+    await marketplace
+      .connect(payer)
+      .purchase(q, [...items], signature, { value: total });
 
-    const contractBalBefore = await ethers.provider.getBalance(await marketplace.getAddress());
+    const contractBalBefore = await ethers.provider.getBalance(
+      await marketplace.getAddress(),
+    );
     expect(contractBalBefore).to.equal(total);
 
-    const p1Pending = await marketplace.pending(provider1.address, ethers.ZeroAddress);
+    const p1Pending = await marketplace.pending(
+      provider1.address,
+      ethers.ZeroAddress,
+    );
 
     await expect(marketplace.connect(provider1).withdraw(ethers.ZeroAddress))
       .to.emit(marketplace, "Withdrawal")
       .withArgs(provider1.address, ethers.ZeroAddress, p1Pending);
 
-    expect(await marketplace.pending(provider1.address, ethers.ZeroAddress)).to.equal(0n);
+    expect(
+      await marketplace.pending(provider1.address, ethers.ZeroAddress),
+    ).to.equal(0n);
 
-    const contractBalAfter = await ethers.provider.getBalance(await marketplace.getAddress());
+    const contractBalAfter = await ethers.provider.getBalance(
+      await marketplace.getAddress(),
+    );
     expect(contractBalAfter).to.equal(contractBalBefore - p1Pending);
 
     // ERC20 purchase => pending ERC20
     const ercTotal = 5000n;
     await erc20.connect(payer).mint(payer.address, ercTotal);
-    await erc20.connect(payer).approve(await marketplace.getAddress(), ercTotal);
+    await erc20
+      .connect(payer)
+      .approve(await marketplace.getAddress(), ercTotal);
 
     const oneItem: LineItem[] = [
       {
@@ -656,25 +820,47 @@ describe("ServiceMarketplace", function () {
 
     await marketplace.connect(payer).purchase(q2, oneItem, sig2);
 
-    const provider2Pending = await marketplace.pending(provider2.address, await erc20.getAddress());
+    const provider2Pending = await marketplace.pending(
+      provider2.address,
+      await erc20.getAddress(),
+    );
     const provider2BalBefore = await erc20.balanceOf(provider2.address);
 
     await marketplace.connect(provider2).withdraw(await erc20.getAddress());
 
-    expect(await marketplace.pending(provider2.address, await erc20.getAddress())).to.equal(0n);
-    expect(await erc20.balanceOf(provider2.address)).to.equal(provider2BalBefore + provider2Pending);
+    expect(
+      await marketplace.pending(provider2.address, await erc20.getAddress()),
+    ).to.equal(0n);
+    expect(await erc20.balanceOf(provider2.address)).to.equal(
+      provider2BalBefore + provider2Pending,
+    );
 
-    const feePending = await marketplace.pending(feeRecipient.address, await erc20.getAddress());
+    const feePending = await marketplace.pending(
+      feeRecipient.address,
+      await erc20.getAddress(),
+    );
     if (feePending > 0n) {
       const feeBalBefore = await erc20.balanceOf(feeRecipient.address);
-      await marketplace.connect(feeRecipient).withdraw(await erc20.getAddress());
-      expect(await erc20.balanceOf(feeRecipient.address)).to.equal(feeBalBefore + feePending);
+      await marketplace
+        .connect(feeRecipient)
+        .withdraw(await erc20.getAddress());
+      expect(await erc20.balanceOf(feeRecipient.address)).to.equal(
+        feeBalBefore + feePending,
+      );
     }
   });
 
   it("purchaseWithPermit2: validates flags; works end-to-end with MockPermit2", async function () {
-    const { marketplace, erc20, permit2, chainId, payer, quoteSigner, provider1, provider2 } =
-      await networkHelpers.loadFixture(deployFixture);
+    const {
+      marketplace,
+      erc20,
+      permit2,
+      chainId,
+      payer,
+      quoteSigner,
+      provider1,
+      provider2,
+    } = await networkHelpers.loadFixture(deployFixture);
 
     const now = BigInt(await networkHelpers.time.latest());
     const items = makeItems(now, provider1.address, provider2.address);
@@ -708,24 +894,32 @@ describe("ServiceMarketplace", function () {
       deadline: now + 3600n,
     };
 
-    await marketplace.connect(payer).purchaseWithPermit2(q, [...items], signature, permit, "0x");
+    await marketplace
+      .connect(payer)
+      .purchaseWithPermit2(q, [...items], signature, permit, "0x");
 
-    expect(await erc20.balanceOf(await marketplace.getAddress())).to.equal(total);
+    expect(await erc20.balanceOf(await marketplace.getAddress())).to.equal(
+      total,
+    );
   });
 
   it("purchaseWithPermit2: reverts for disabled, native token, token mismatch, amount too low", async function () {
-    const { admin, bookingNFT, quoteSigner, feeRecipient, marketplace, erc20 } = await networkHelpers.loadFixture(deployFixture);
+    const { admin, bookingNFT, quoteSigner, feeRecipient, marketplace, erc20 } =
+      await networkHelpers.loadFixture(deployFixture);
 
     // disabled
-    const marketplaceNoPermit2 = await ethers.deployContract("ServiceMarketplace", [
-      admin.address,
-      0,
-      await bookingNFT.getAddress(),
-      quoteSigner.address,
-      feeRecipient.address,
-      200n,
-      ethers.ZeroAddress,
-    ]);
+    const marketplaceNoPermit2 = await ethers.deployContract(
+      "ServiceMarketplace",
+      [
+        admin.address,
+        0,
+        await bookingNFT.getAddress(),
+        quoteSigner.address,
+        feeRecipient.address,
+        200n,
+        ethers.ZeroAddress,
+      ],
+    );
 
     const now = BigInt(await networkHelpers.time.latest());
 
@@ -739,24 +933,36 @@ describe("ServiceMarketplace", function () {
     };
 
     await expect(
-      marketplaceNoPermit2.connect(admin).purchaseWithPermit2(
-        qNative,
-        [],
-        "0x",
-        { permitted: { token: ethers.ZeroAddress, amount: 0n }, nonce: 0n, deadline: now + 3600n },
-        "0x",
-      ),
+      marketplaceNoPermit2
+        .connect(admin)
+        .purchaseWithPermit2(
+          qNative,
+          [],
+          "0x",
+          {
+            permitted: { token: ethers.ZeroAddress, amount: 0n },
+            nonce: 0n,
+            deadline: now + 3600n,
+          },
+          "0x",
+        ),
     ).to.be.revertedWith("permit2 disabled");
 
     // native not supported
     await expect(
-      marketplace.connect(admin).purchaseWithPermit2(
-        qNative,
-        [],
-        "0x",
-        { permitted: { token: ethers.ZeroAddress, amount: 0n }, nonce: 0n, deadline: now + 3600n },
-        "0x",
-      ),
+      marketplace
+        .connect(admin)
+        .purchaseWithPermit2(
+          qNative,
+          [],
+          "0x",
+          {
+            permitted: { token: ethers.ZeroAddress, amount: 0n },
+            nonce: 0n,
+            deadline: now + 3600n,
+          },
+          "0x",
+        ),
     ).to.be.revertedWith("native not supported with permit2");
 
     // token mismatch
@@ -770,33 +976,48 @@ describe("ServiceMarketplace", function () {
     };
 
     await expect(
-      marketplace.connect(admin).purchaseWithPermit2(
-        qErc20,
-        [],
-        "0x",
-        { permitted: { token: ethers.ZeroAddress, amount: 1n }, nonce: 0n, deadline: now + 3600n },
-        "0x",
-      ),
+      marketplace
+        .connect(admin)
+        .purchaseWithPermit2(
+          qErc20,
+          [],
+          "0x",
+          {
+            permitted: { token: ethers.ZeroAddress, amount: 1n },
+            nonce: 0n,
+            deadline: now + 3600n,
+          },
+          "0x",
+        ),
     ).to.be.revertedWith("permit token mismatch");
 
     // amount too low
     await expect(
-      marketplace.connect(admin).purchaseWithPermit2(
-        qErc20,
-        [],
-        "0x",
-        { permitted: { token: await erc20.getAddress(), amount: 0n }, nonce: 0n, deadline: now + 3600n },
-        "0x",
-      ),
+      marketplace
+        .connect(admin)
+        .purchaseWithPermit2(
+          qErc20,
+          [],
+          "0x",
+          {
+            permitted: { token: await erc20.getAddress(), amount: 0n },
+            nonce: 0n,
+            deadline: now + 3600n,
+          },
+          "0x",
+        ),
     ).to.be.revertedWith("permit amount too low");
   });
 
   it("EIP-1271 quote signer supported (SignatureChecker): AlwaysValid1271Signer allows dummy signature", async function () {
-    const { marketplace, erc20, payer, admin, provider1 } = await networkHelpers.loadFixture(deployFixture);
+    const { marketplace, erc20, payer, admin, provider1 } =
+      await networkHelpers.loadFixture(deployFixture);
 
     const signer1271 = await ethers.deployContract("AlwaysValid1271Signer", []);
 
-    await marketplace.connect(admin).setQuoteSigner(await signer1271.getAddress());
+    await marketplace
+      .connect(admin)
+      .setQuoteSigner(await signer1271.getAddress());
 
     const now = BigInt(await networkHelpers.time.latest());
 
@@ -830,13 +1051,18 @@ describe("ServiceMarketplace", function () {
 
     await marketplace.connect(payer).purchase(q, items, "0x1234");
 
-    expect(await erc20.balanceOf(await marketplace.getAddress())).to.equal(total);
+    expect(await erc20.balanceOf(await marketplace.getAddress())).to.equal(
+      total,
+    );
   });
 
   it("withdraw reentrancy attempt: ReentrantWithdrawer causes revert and pending is preserved; succeeds when not reentering", async function () {
-    const { marketplace, chainId, payer, quoteSigner, admin } = await networkHelpers.loadFixture(deployFixture);
+    const { marketplace, chainId, payer, quoteSigner, admin } =
+      await networkHelpers.loadFixture(deployFixture);
 
-    const attacker = await ethers.deployContract("ReentrantWithdrawer", [await marketplace.getAddress()]);
+    const attacker = await ethers.deployContract("ReentrantWithdrawer", [
+      await marketplace.getAddress(),
+    ]);
 
     const now = BigInt(await networkHelpers.time.latest());
 
@@ -871,24 +1097,45 @@ describe("ServiceMarketplace", function () {
       items,
     });
 
-    await marketplace.connect(payer).purchase(q, items, signature, { value: 1000n });
+    await marketplace
+      .connect(payer)
+      .purchase(q, items, signature, { value: 1000n });
 
-    const pendingBefore = await marketplace.pending(await attacker.getAddress(), ethers.ZeroAddress);
+    const pendingBefore = await marketplace.pending(
+      await attacker.getAddress(),
+      ethers.ZeroAddress,
+    );
     expect(pendingBefore).to.be.gt(0n);
 
     await attacker.connect(admin).setReenter(true);
 
-    await expect(attacker.connect(admin).callWithdraw(ethers.ZeroAddress))
-      .to.be.revertedWithCustomError(marketplace, "ReentrancyGuardReentrantCall");
+    await expect(
+      attacker.connect(admin).callWithdraw(ethers.ZeroAddress),
+    ).to.be.revertedWithCustomError(
+      marketplace,
+      "ReentrancyGuardReentrantCall",
+    );
 
-    expect(await marketplace.pending(await attacker.getAddress(), ethers.ZeroAddress)).to.equal(pendingBefore);
+    expect(
+      await marketplace.pending(
+        await attacker.getAddress(),
+        ethers.ZeroAddress,
+      ),
+    ).to.equal(pendingBefore);
 
     await attacker.connect(admin).setReenter(false);
     await attacker.connect(admin).callWithdraw(ethers.ZeroAddress);
 
-    expect(await marketplace.pending(await attacker.getAddress(), ethers.ZeroAddress)).to.equal(0n);
+    expect(
+      await marketplace.pending(
+        await attacker.getAddress(),
+        ethers.ZeroAddress,
+      ),
+    ).to.equal(0n);
 
-    const attackerBal = await ethers.provider.getBalance(await attacker.getAddress());
+    const attackerBal = await ethers.provider.getBalance(
+      await attacker.getAddress(),
+    );
     expect(attackerBal).to.be.gt(0n);
   });
 });
