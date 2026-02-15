@@ -1,10 +1,16 @@
 import "dotenv/config";
 import hardhatToolboxMochaEthersPlugin from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
-import hardhatDeploy from "hardhat-deploy";
+import HardhatDeploy from "hardhat-deploy";
 import { defineConfig } from "hardhat/config";
 
 export default defineConfig({
-  plugins: [hardhatToolboxMochaEthersPlugin, hardhatDeploy],
+  plugins: [hardhatToolboxMochaEthersPlugin, HardhatDeploy],
+
+  // ✅ needed for: import * as artifacts from "../generated/artifacts/index.js";
+  generateTypedArtifacts: {
+    destinations: [{ folder: "./generated", mode: "typescript" }],
+  },
+
   solidity: {
     profiles: {
       default: { version: "0.8.28" },
@@ -14,6 +20,7 @@ export default defineConfig({
       },
     },
   },
+
   networks: {
     hardhatMainnet: { type: "edr-simulated", chainType: "l1" },
     hardhatOp: { type: "edr-simulated", chainType: "op" },

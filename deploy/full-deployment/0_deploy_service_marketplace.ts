@@ -1,4 +1,3 @@
-//// deploy\full-deployment\0_deploy_service_marketplace.ts
 import { JsonRpcProvider, Wallet, Contract, isAddress, parseUnits, formatUnits } from "ethers";
 
 // ----- helpers (same pattern as your example) -----
@@ -18,18 +17,22 @@ function getEnvAddress(...keys: string[]) {
 }
 
 async function legacyFeeOverrides(provider: JsonRpcProvider) {
-  // Ethers v6: prefer feeData; fall back to a small gasPrice.
   const feeData = await provider.getFeeData().catch(() => null);
 
   const envGwei = process.env.SPROUTLY_GAS_PRICE_GWEI;
-  const gasPrice =
-    envGwei ? parseUnits(envGwei, "gwei") : feeData?.gasPrice ?? parseUnits("2", "gwei");
+  const gasPrice = envGwei
+    ? parseUnits(envGwei, "gwei")
+    : feeData?.gasPrice ?? parseUnits("2", "gwei");
 
-  // Force legacy (type:0) like your example scripts
   return { gasPrice, type: 0 as const };
 }
 
-async function callWithRetry<T>(fn: () => Promise<T>, label?: string, attempts = 5, delayMs = 5000): Promise<T> {
+async function callWithRetry<T>(
+  fn: () => Promise<T>,
+  label?: string,
+  attempts = 5,
+  delayMs = 5000
+): Promise<T> {
   let lastErr: any;
   for (let i = 1; i <= attempts; i++) {
     try {
@@ -59,7 +62,9 @@ async function sendTxWithRetry(
     try {
       process.stdout.write(`[${label}] sending tx (attempt ${i}/${attempts})...\r`);
       const tx = await txFn();
-      process.stdout.write(`[${label}] sending tx (attempt ${i}/${attempts})... ${tx.hash}\n`);
+      process.stdout.write(
+        `[${label}] sending tx (attempt ${i}/${attempts})... ${tx.hash}\n`
+      );
       const receipt = await tx.wait(confirmations);
       console.log(`[${label}] success: ${receipt.hash ?? receipt.transactionHash ?? tx.hash}`);
       return receipt;
@@ -78,12 +83,40 @@ async function sendTxWithRetry(
 
 // ----- main deployment script -----
 const func: any = async function (hre: any) {
-  const {
-    deployments: { deploy, getOrNull, getExtendedArtifact },
-    network,
-  } = hre;
+  // ✅ hardhat-deploy v2/rocketh: getOrNull is on hre (env), NOT necessarily on hre.deployments
+  const deployments = hre.deployments ?? {};
+  const deploy = deployments.deploy;
+  if (typeof deploy !== "function") {
+    throw new Error(
+      "hre.deployments.deploy is not available. Ensure hardhat-deploy plugin is enabled in hardhat.config.ts."
+    );
+  }
 
-  // ✅ hardhat-deploy/rocketh runtime: DO NOT use hre.ethers (often undefined in HH3+deploy)
+  const getOrNull =
+    typeof hre.getOrNull === "function"
+      ? hre.getOrNull.bind(hre)
+      : typeof deployments.getOrNull === "function"
+      ? deployments.getOrNull.bind(deployments)
+      : typeof deployments.get === "function"
+      ? async (name: string) => {
+          try {
+            return await deployments.get(name);
+          } catch {
+            return null;
+          }
+        }
+      : async () => null;
+
+  const getExtendedArtifact =
+    typeof deployments.getExtendedArtifact === "function"
+      ? deployments.getExtendedArtifact.bind(deployments)
+      : async (name: string) => {
+          if (!hre.artifacts?.readArtifact) {
+            throw new Error("Cannot load artifacts: hre.artifacts.readArtifact is missing.");
+          }
+          return await hre.artifacts.readArtifact(name);
+        };
+
   // Build provider + signer directly from network config / env
   const rpcUrl: string | undefined =
     (hre.network?.config as any)?.url || process.env.SEPOLIA_RPC_URL || process.env.RPC_URL;
@@ -92,7 +125,7 @@ const func: any = async function (hre: any) {
 
   if (!rpcUrl) {
     throw new Error(
-      "Missing RPC url. Set SEPOLIA_RPC_URL (or PRIVATE RPC_URL) or configure network.url in hardhat.config.ts"
+      "Missing RPC url. Set SEPOLIA_RPC_URL (or RPC_URL) or configure network.url in hardhat.config.ts"
     );
   }
   if (!pk) {
@@ -102,6 +135,8 @@ const func: any = async function (hre: any) {
 
   const provider = new JsonRpcProvider(rpcUrl);
   const signer = new Wallet(pk, provider);
+
+  const net = await provider.getNetwork().catch(() => null);
 
   console.log("Deploy ServiceBookingNFT + ServiceMarketplace (full-deployment)");
 
@@ -114,30 +149,24 @@ const func: any = async function (hre: any) {
   console.log("Deployer balance:", bal.toString());
   console.log("Using gasPrice(gwei):", formatUnits(feeOv.gasPrice, "gwei"));
   console.log("waitConfirmations:", waitConfirmations);
-  console.log("Network:", network.name);
+  console.log("Network:", hre.name ?? hre.network?.name ?? "unknown");
+  console.log("chainId:", net?.chainId?.toString?.() ?? "unknown");
 
   // ------------------------------------------------------------
   // Configuration (env-first; sane defaults)
   // ------------------------------------------------------------
-  // IMPORTANT:
-  // We deploy with deployer as initial defaultAdmin so this script can wire MINTER_ROLE.
-  // If you want a different final admin, set RENTX_FINAL_ADMIN and the script will grant ops roles
-  // and optionally begin default-admin transfer (2-step).
   const finalAdmin =
     getEnvAddress("RENTX_FINAL_ADMIN", "SERVICE_FINAL_ADMIN", "FINAL_ADMIN") ?? signer.address;
 
-  const adminDelayStr = envStr("RENTX_ADMIN_DELAY", "0"); // uint48 in seconds
+  const adminDelayStr = envStr("RENTX_ADMIN_DELAY", "0");
   const adminDelay = BigInt(adminDelayStr);
 
   const nftName = envStr("RENTX_NFT_NAME", "Service Booking NFT");
   const nftSymbol = envStr("RENTX_NFT_SYMBOL", "SBK");
   const baseUri = envStr("RENTX_BASE_URI", "ipfs://base/");
 
-  const quoteSigner =
-    getEnvAddress("RENTX_QUOTE_SIGNER", "QUOTE_SIGNER") ?? signer.address;
-
-  const feeRecipient =
-    getEnvAddress("RENTX_FEE_RECIPIENT", "FEE_RECIPIENT") ?? signer.address;
+  const quoteSigner = getEnvAddress("RENTX_QUOTE_SIGNER", "QUOTE_SIGNER") ?? signer.address;
+  const feeRecipient = getEnvAddress("RENTX_FEE_RECIPIENT", "FEE_RECIPIENT") ?? signer.address;
 
   const protocolFeeBpsStr = envStr("RENTX_PROTOCOL_FEE_BPS", "200");
   const protocolFeeBps = BigInt(protocolFeeBpsStr);
@@ -164,7 +193,6 @@ const func: any = async function (hre: any) {
     : await deploy("ServiceBookingNFT", {
         from: signer.address,
         log: true,
-        // constructor(address defaultAdmin, uint48 adminDelay, string name, string symbol, string baseURI)
         args: [signer.address, adminDelay, nftName, nftSymbol, baseUri],
         gasPrice: feeOv.gasPrice,
         waitConfirmations,
@@ -185,16 +213,7 @@ const func: any = async function (hre: any) {
     : await deploy("ServiceMarketplace", {
         from: signer.address,
         log: true,
-        // constructor(address defaultAdmin, uint48 adminDelay, ServiceBookingNFT bookingNFT, address quoteSigner, address feeRecipient, uint96 protocolFeeBps, address permit2)
-        args: [
-          signer.address,
-          adminDelay,
-          bookingNFTAddress,
-          quoteSigner,
-          feeRecipient,
-          protocolFeeBps,
-          permit2,
-        ],
+        args: [signer.address, adminDelay, bookingNFTAddress, quoteSigner, feeRecipient, protocolFeeBps, permit2],
         gasPrice: feeOv.gasPrice,
         waitConfirmations,
       });
@@ -208,7 +227,10 @@ const func: any = async function (hre: any) {
   // ------------------------------------------------------------
   // Wire: grant ServiceBookingNFT.MINTER_ROLE to marketplace
   // ------------------------------------------------------------
-  const MINTER_ROLE = await callWithRetry(() => bookingNFT.MINTER_ROLE(), "ServiceBookingNFT.MINTER_ROLE()");
+  const MINTER_ROLE = await callWithRetry(
+    () => bookingNFT.MINTER_ROLE(),
+    "ServiceBookingNFT.MINTER_ROLE()"
+  );
   const hasMinter = await callWithRetry(
     () => bookingNFT.hasRole(MINTER_ROLE, marketplaceAddress),
     "ServiceBookingNFT.hasRole(MINTER_ROLE, marketplace)"
@@ -227,16 +249,27 @@ const func: any = async function (hre: any) {
   }
 
   // ------------------------------------------------------------
-  // Optional: grant ops roles to finalAdmin (so they can operate immediately)
+  // Optional: grant ops roles to finalAdmin
   // ------------------------------------------------------------
   if (finalAdmin.toLowerCase() !== signer.address.toLowerCase()) {
-    const MANAGER_ROLE = await callWithRetry(() => bookingNFT.MANAGER_ROLE(), "ServiceBookingNFT.MANAGER_ROLE()");
-    const PAUSER_ROLE_NFT = await callWithRetry(() => bookingNFT.PAUSER_ROLE(), "ServiceBookingNFT.PAUSER_ROLE()");
+    const MANAGER_ROLE = await callWithRetry(
+      () => bookingNFT.MANAGER_ROLE(),
+      "ServiceBookingNFT.MANAGER_ROLE()"
+    );
+    const PAUSER_ROLE_NFT = await callWithRetry(
+      () => bookingNFT.PAUSER_ROLE(),
+      "ServiceBookingNFT.PAUSER_ROLE()"
+    );
 
-    const OPERATOR_ROLE = await callWithRetry(() => marketplace.OPERATOR_ROLE(), "ServiceMarketplace.OPERATOR_ROLE()");
-    const PAUSER_ROLE_MKT = await callWithRetry(() => marketplace.PAUSER_ROLE(), "ServiceMarketplace.PAUSER_ROLE()");
+    const OPERATOR_ROLE = await callWithRetry(
+      () => marketplace.OPERATOR_ROLE(),
+      "ServiceMarketplace.OPERATOR_ROLE()"
+    );
+    const PAUSER_ROLE_MKT = await callWithRetry(
+      () => marketplace.PAUSER_ROLE(),
+      "ServiceMarketplace.PAUSER_ROLE()"
+    );
 
-    // NFT roles
     if (!(await bookingNFT.hasRole(MANAGER_ROLE, finalAdmin))) {
       await sendTxWithRetry(
         () => bookingNFT.grantRole(MANAGER_ROLE, finalAdmin, { ...feeOv }),
@@ -246,6 +279,7 @@ const func: any = async function (hre: any) {
         waitConfirmations
       );
     }
+
     if (!(await bookingNFT.hasRole(PAUSER_ROLE_NFT, finalAdmin))) {
       await sendTxWithRetry(
         () => bookingNFT.grantRole(PAUSER_ROLE_NFT, finalAdmin, { ...feeOv }),
@@ -256,7 +290,6 @@ const func: any = async function (hre: any) {
       );
     }
 
-    // Marketplace roles
     if (!(await marketplace.hasRole(OPERATOR_ROLE, finalAdmin))) {
       await sendTxWithRetry(
         () => marketplace.grantRole(OPERATOR_ROLE, finalAdmin, { ...feeOv }),
@@ -266,6 +299,7 @@ const func: any = async function (hre: any) {
         waitConfirmations
       );
     }
+
     if (!(await marketplace.hasRole(PAUSER_ROLE_MKT, finalAdmin))) {
       await sendTxWithRetry(
         () => marketplace.grantRole(PAUSER_ROLE_MKT, finalAdmin, { ...feeOv }),
@@ -276,8 +310,10 @@ const func: any = async function (hre: any) {
       );
     }
 
-    // Optional: begin default-admin transfer (2-step). New admin must later accept.
-    const doBeginTransfer = ["1", "true", "yes"].includes(envStr("RENTX_BEGIN_ADMIN_TRANSFER", "0").toLowerCase());
+    const doBeginTransfer = ["1", "true", "yes"].includes(
+      envStr("RENTX_BEGIN_ADMIN_TRANSFER", "0").toLowerCase()
+    );
+
     if (doBeginTransfer) {
       console.log("Beginning DEFAULT_ADMIN_ROLE transfer to finalAdmin (2-step)...");
 
@@ -288,6 +324,7 @@ const func: any = async function (hre: any) {
         5000,
         waitConfirmations
       );
+
       await sendTxWithRetry(
         () => marketplace.beginDefaultAdminTransfer(finalAdmin, { ...feeOv }),
         `ServiceMarketplace.beginDefaultAdminTransfer(${finalAdmin})`,
@@ -307,7 +344,6 @@ const func: any = async function (hre: any) {
   console.log("ServiceMarketplace:", marketplaceAddress);
 };
 
-// same metadata pattern as your example
 (func as any).skip = async () => false;
 (func as any).tags = ["full-deployment", "service-marketplace", "erc721", "marketplace"];
 
