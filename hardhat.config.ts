@@ -1,10 +1,11 @@
 import "dotenv/config";
 import hardhatToolboxMochaEthersPlugin from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 import HardhatDeploy from "hardhat-deploy";
+import hardhatVerify from "@nomicfoundation/hardhat-verify";
 import { defineConfig } from "hardhat/config";
 
 export default defineConfig({
-  plugins: [hardhatToolboxMochaEthersPlugin, HardhatDeploy],
+  plugins: [hardhatToolboxMochaEthersPlugin, HardhatDeploy, hardhatVerify],
 
   generateTypedArtifacts: {
     destinations: [{ folder: "./generated", mode: "typescript" }],
@@ -21,13 +22,17 @@ export default defineConfig({
   },
 
   networks: {
-    hardhatMainnet: { type: "edr-simulated", chainType: "l1" },
-    hardhatOp: { type: "edr-simulated", chainType: "op" },
     sepolia: {
       type: "http",
       chainType: "l1",
       url: process.env.SEPOLIA_RPC_URL || "",
       accounts: [process.env.SEPOLIA_PRIVATE_KEY || ""],
+    },
+  },
+
+  verify: {
+    etherscan: {
+      apiKey: process.env.ETHERSCAN_API_KEY || "",
     },
   },
 });
