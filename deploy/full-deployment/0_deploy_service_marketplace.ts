@@ -80,8 +80,9 @@ const func: any = async function (hre: any) {
     network,
   } = hre;
 
-  // Hardhat 3 style: get ethers via network.connect()
-  const { ethers } = await hre.network.connect();
+  // ✅ hardhat-deploy/rocketh runtime: ethers is on hre
+  const ethers = hre.ethers;
+  if (!ethers) throw new Error("hre.ethers is undefined. Ensure @nomicfoundation/hardhat-ethers is installed/enabled.");
 
   console.log("Deploy ServiceBookingNFT + ServiceMarketplace (full-deployment)");
 
