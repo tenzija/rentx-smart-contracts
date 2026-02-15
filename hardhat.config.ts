@@ -6,7 +6,6 @@ import { defineConfig } from "hardhat/config";
 export default defineConfig({
   plugins: [hardhatToolboxMochaEthersPlugin, HardhatDeploy],
 
-  // ✅ needed for: import * as artifacts from "../generated/artifacts/index.js";
   generateTypedArtifacts: {
     destinations: [{ folder: "./generated", mode: "typescript" }],
   },
