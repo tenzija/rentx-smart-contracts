@@ -20,7 +20,7 @@ task("deploy", "Deploy ServiceBookingNFT + ServiceMarketplace")
     name: "admin",
     description: "Default admin address (defaults to deployer)",
     type: ArgumentType.STRING,
-    defaultValue: "",
+    defaultValue: "0xe0a4BE872F0d628e16871818f415C9fb62bA17A4",
   })
   .addOption({
     name: "adminDelay",
@@ -50,13 +50,13 @@ task("deploy", "Deploy ServiceBookingNFT + ServiceMarketplace")
     name: "quoteSigner",
     description: "EIP-712 quote signer address (defaults to deployer)",
     type: ArgumentType.STRING,
-    defaultValue: "",
+    defaultValue: "0xe0a4BE872F0d628e16871818f415C9fb62bA17A4",
   })
   .addOption({
     name: "feeRecipient",
     description: "Protocol fee recipient (defaults to deployer)",
     type: ArgumentType.STRING,
-    defaultValue: "",
+    defaultValue: "0xe0a4BE872F0d628e16871818f415C9fb62bA17A4",
   })
   .addOption({
     name: "protocolFeeBps",
