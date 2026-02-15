@@ -1,4 +1,3 @@
-//// tasks/deploy.ts
 import { task, ArgumentType } from "hardhat/config";
 // If the line above errors, use this instead:
 // import { ArgumentType } from "hardhat/types/arguments";
