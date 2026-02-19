@@ -1,3 +1,4 @@
+//// npx hardhat run scripts/mvp_test/readPendingNative.ts --network sepolia -- --marketplace 0xYOUR_MARKETPLACE --provider 0xPROVIDER_ADDRESS --feeRecipient 0xFEE_RECIPIENT_ADDRESS
 import hre from "hardhat";
 
 type Args = {
