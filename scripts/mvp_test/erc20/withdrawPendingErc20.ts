@@ -1,4 +1,4 @@
-//// npx hardhat run scripts/mvp_test/withdrawPendingErc20.ts --network sepolia
+//// npx hardhat run scripts/mvp_test/erc20/withdrawPendingErc20.ts --network sepolia
 import hre from "hardhat";
 
 function mustEnv(name: string): string {
