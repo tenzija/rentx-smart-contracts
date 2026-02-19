@@ -1,3 +1,4 @@
+//// npx hardhat deploy --network sepolia --tags full-deployment
 import { isAddress } from "ethers";
 import { artifacts, deployScript } from "../../rocketh/deploy.js";
 
