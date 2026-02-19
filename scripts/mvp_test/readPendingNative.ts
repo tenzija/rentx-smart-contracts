@@ -1,29 +1,15 @@
-//// npx hardhat run scripts/mvp_test/readPendingNative.ts --network sepolia -- --marketplace 0xYOUR_MARKETPLACE --provider 0xPROVIDER_ADDRESS --feeRecipient 0xFEE_RECIPIENT_ADDRESS
+//// npx hardhat run scripts/mvp_test/readPendingNative.ts --network sepolia
 import hre from "hardhat";
 
-type Args = {
-  marketplace: string;
-  provider?: string;
-  feeRecipient?: string;
-  payer?: string;
-  nonce?: string;
-};
+function mustEnv(name: string): string {
+  const v = (process.env[name] ?? "").trim();
+  if (!v) throw new Error(`Missing env var ${name}`);
+  return v;
+}
 
-function parseArgs(argv: string[]): Args {
-  const out: Args = { marketplace: "" };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (!a.startsWith("--")) continue;
-    const key = a.slice(2);
-    const val = argv[i + 1];
-    if (!val || val.startsWith("--")) continue;
-    (out as any)[key] = val;
-    i++;
-  }
-  if (!out.marketplace) {
-    throw new Error("Missing --marketplace <address> (example: --marketplace 0xabc...)");
-  }
-  return out;
+function optEnv(name: string): string | undefined {
+  const v = (process.env[name] ?? "").trim();
+  return v ? v : undefined;
 }
 
 function fmtEth(ethers: any, wei: bigint): string {
@@ -31,49 +17,56 @@ function fmtEth(ethers: any, wei: bigint): string {
 }
 
 async function main() {
+  // Hardhat v3: get ethers from the connected network object
   const { ethers } = await hre.network.connect();
 
-  const args = parseArgs(process.argv.slice(2));
+  // Required
+  const MARKETPLACE = mustEnv("MARKETPLACE");
+
+  // Optional
+  const PROVIDER = optEnv("PROVIDER");
+  const FEE_RECIPIENT = optEnv("FEE_RECIPIENT");
+  const PAYER = optEnv("PAYER");
+  const NONCE = optEnv("NONCE");
 
   const MARKETPLACE_ABI = [
     "function pending(address payee, address token) view returns (uint256)",
     "function nonceUsed(address payer, uint256 nonce) view returns (bool)",
   ] as const;
 
-  const marketplace = new ethers.Contract(args.marketplace, MARKETPLACE_ABI, ethers.provider);
+  const mp = new ethers.Contract(MARKETPLACE, MARKETPLACE_ABI, ethers.provider);
   const zero = ethers.ZeroAddress;
 
-  const network = await ethers.provider.getNetwork();
-  console.log("Network:", {
-    name: network.name,
-    chainId: network.chainId.toString(),
-  });
+  const net = await ethers.provider.getNetwork();
+  console.log("Network:", { name: net.name, chainId: net.chainId.toString() });
+  console.log("Marketplace:", MARKETPLACE);
 
-  console.log("Marketplace:", args.marketplace);
-
-  const contractBal = await ethers.provider.getBalance(args.marketplace);
+  // Contract ETH balance
+  const contractBal = await ethers.provider.getBalance(MARKETPLACE);
   console.log("Contract balance (native):", fmtEth(ethers, contractBal));
 
-  if (args.provider) {
-    const p = (await marketplace.pending(args.provider, zero)) as bigint;
-    console.log("Pending provider (native):", args.provider, "=>", fmtEth(ethers, p));
+  // Pending balances
+  if (PROVIDER) {
+    const p = (await mp.pending(PROVIDER, zero)) as bigint;
+    console.log("Pending provider (native):", PROVIDER, "=>", fmtEth(ethers, p));
   } else {
-    console.log("Pending provider (native): (skipped) pass --provider 0x...");
+    console.log("Pending provider (native): (skipped) set PROVIDER");
   }
 
-  if (args.feeRecipient) {
-    const f = (await marketplace.pending(args.feeRecipient, zero)) as bigint;
-    console.log("Pending feeRecipient (native):", args.feeRecipient, "=>", fmtEth(ethers, f));
+  if (FEE_RECIPIENT) {
+    const f = (await mp.pending(FEE_RECIPIENT, zero)) as bigint;
+    console.log("Pending feeRecipient (native):", FEE_RECIPIENT, "=>", fmtEth(ethers, f));
   } else {
-    console.log("Pending feeRecipient (native): (skipped) pass --feeRecipient 0x...");
+    console.log("Pending feeRecipient (native): (skipped) set FEE_RECIPIENT");
   }
 
-  if (args.payer && args.nonce) {
-    const nonce = BigInt(args.nonce);
-    const used = (await marketplace.nonceUsed(args.payer, nonce)) as boolean;
-    console.log(`nonceUsed(${args.payer}, ${nonce.toString()}):`, used);
+  // Optional sanity: nonceUsed
+  if (PAYER && NONCE) {
+    const nonce = BigInt(NONCE);
+    const used = (await mp.nonceUsed(PAYER, nonce)) as boolean;
+    console.log(`nonceUsed(${PAYER}, ${nonce.toString()}):`, used);
   } else {
-    console.log("nonceUsed: (optional) pass --payer 0x... --nonce <uint>");
+    console.log("nonceUsed: (optional) set PAYER and NONCE");
   }
 }
 
