@@ -30,7 +30,6 @@ function fmtEth(ethers: any, wei: bigint): string {
 }
 
 async function main() {
-  // ✅ Hardhat v3: get ethers from the network connection
   const { ethers } = await hre.network.connect();
 
   const args = parseArgs(process.argv.slice(2));
