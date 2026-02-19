@@ -1,4 +1,4 @@
-//// npx hardhat run scripts/mvp_test/readPendingNative.ts --network sepolia
+//// npx hardhat run scripts/mvp_test/native/readPendingNative.ts --network sepolia
 import hre from "hardhat";
 
 function mustEnv(name: string): string {
