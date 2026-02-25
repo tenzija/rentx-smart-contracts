@@ -1,2 +1,2 @@
-# rentx-smart-contracts
+# realchainx-smart-contracts
 
