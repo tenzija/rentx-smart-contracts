@@ -68,24 +68,24 @@ export default deployScript(
     // Configuration (env-first; sane defaults)
     // ------------------------------------------------------------
     const finalAdmin =
-      getEnvAddress("RENTX_FINAL_ADMIN", "SERVICE_FINAL_ADMIN", "FINAL_ADMIN") ?? deployer;
+      getEnvAddress("RCX_FINAL_ADMIN", "SERVICE_FINAL_ADMIN", "FINAL_ADMIN") ?? deployer;
 
-    const adminDelayStr = envStr("RENTX_ADMIN_DELAY", "0");
+    const adminDelayStr = envStr("RCX_ADMIN_DELAY", "0");
     const adminDelay = BigInt(adminDelayStr);
 
-    const nftName = envStr("RENTX_NFT_NAME", "Service Booking NFT");
-    const nftSymbol = envStr("RENTX_NFT_SYMBOL", "SBK");
-    const baseUri = envStr("RENTX_BASE_URI", "ipfs://base/");
+    const nftName = envStr("RCX_NFT_NAME", "Service Booking NFT");
+    const nftSymbol = envStr("RCX_NFT_SYMBOL", "SBK");
+    const baseUri = envStr("RCX_BASE_URI", "ipfs://base/");
 
-    const quoteSigner = getEnvAddress("RENTX_QUOTE_SIGNER", "QUOTE_SIGNER") ?? deployer;
-    const feeRecipient = getEnvAddress("RENTX_FEE_RECIPIENT", "FEE_RECIPIENT") ?? deployer;
+    const quoteSigner = getEnvAddress("RCX_QUOTE_SIGNER", "QUOTE_SIGNER") ?? deployer;
+    const feeRecipient = getEnvAddress("RCX_FEE_RECIPIENT", "FEE_RECIPIENT") ?? deployer;
 
-    const protocolFeeBpsStr = envStr("RENTX_PROTOCOL_FEE_BPS", "200");
+    const protocolFeeBpsStr = envStr("RCX_PROTOCOL_FEE_BPS", "200");
     const protocolFeeBps = BigInt(protocolFeeBpsStr);
 
     // Permit2 is indeed deployed on Sepolia at this address.
     // (Verified contract on Sepolia Etherscan.)
-    const permit2 = envStr("RENTX_PERMIT2", "0x000000000022D473030F116dDEE9F6B43aC78BA3");
+    const permit2 = envStr("RCX_PERMIT2", "0x000000000022D473030F116dDEE9F6B43aC78BA3");
 
     console.log("Configured finalAdmin:", finalAdmin);
     console.log("Configured quoteSigner:", quoteSigner);
@@ -210,7 +210,7 @@ export default deployScript(
       await ensureRole(marketplace, PAUSER_ROLE_MKT, finalAdmin, "PAUSER_ROLE (MKT)");
 
       const doBeginTransfer = ["1", "true", "yes"].includes(
-        envStr("RENTX_BEGIN_ADMIN_TRANSFER", "0").toLowerCase()
+        envStr("RCX_BEGIN_ADMIN_TRANSFER", "0").toLowerCase()
       );
 
       if (doBeginTransfer) {
