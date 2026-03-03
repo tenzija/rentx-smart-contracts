@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import {ERC721Pausable} from "@openzeppelin/contracts/token/ERC721/extensions/ERC721Pausable.sol";
-import {AccessControlDefaultAdminRules} from "@openzeppelin/contracts/access/extensions/AccessControlDefaultAdminRules.sol";
+import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
+import {ERC721Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC721/ERC721Upgradeable.sol";
+import {ERC721PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC721/extensions/ERC721PausableUpgradeable.sol";
+import {AccessControlDefaultAdminRulesUpgradeable} from "@openzeppelin/contracts-upgradeable/access/extensions/AccessControlDefaultAdminRulesUpgradeable.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 
 /// @dev ERC-5192 minimal interface (lockable / soulbound semantics)
@@ -16,7 +18,14 @@ interface IERC5192 {
 /// @title ServiceBookingNFT
 /// @notice ERC-721 booking receipts for: Buy RE, Rent RE (daily/monthly), Flights, Activities.
 /// @dev Implements ERC-4906 (metadata update events) and ERC-5192 (lock/unlock).
-contract ServiceBookingNFT is ERC721, ERC721Pausable, AccessControlDefaultAdminRules, IERC5192 {
+contract ServiceBookingNFT is
+    Initializable,
+    ERC721Upgradeable,
+    ERC721PausableUpgradeable,
+    AccessControlDefaultAdminRulesUpgradeable,
+    UUPSUpgradeable,
+    IERC5192
+{
     using Strings for uint256;
 
     // --- Roles ---
@@ -81,16 +90,26 @@ contract ServiceBookingNFT is ERC721, ERC721Pausable, AccessControlDefaultAdminR
     event MetadataUpdate(uint256 _tokenId);
     event BatchMetadataUpdate(uint256 _fromTokenId, uint256 _toTokenId);
 
-    constructor(
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    function initialize(
         address defaultAdmin,
         uint48 adminDelay,
         string memory name_,
         string memory symbol_,
         string memory baseURI_
     )
-        ERC721(name_, symbol_)
-        AccessControlDefaultAdminRules(adminDelay, defaultAdmin)
+        external
+        initializer
     {
+        __ERC721_init(name_, symbol_);
+        __ERC721Pausable_init();
+        __AccessControlDefaultAdminRules_init(adminDelay, defaultAdmin);
+
+        _nextId = 1;
         _baseTokenURI = baseURI_;
 
         // Give the admin operational roles too (you can distribute these later)
@@ -194,7 +213,7 @@ contract ServiceBookingNFT is ERC721, ERC721Pausable, AccessControlDefaultAdminR
     /// @dev In OZ v5, transfer/mint/burn go through _update.
     function _update(address to, uint256 tokenId, address auth)
         internal
-        override(ERC721, ERC721Pausable)
+        override(ERC721Upgradeable, ERC721PausableUpgradeable)
         returns (address from)
     {
         from = _ownerOf(tokenId);
@@ -214,7 +233,7 @@ contract ServiceBookingNFT is ERC721, ERC721Pausable, AccessControlDefaultAdminR
     function supportsInterface(bytes4 interfaceId)
         public
         view
-        override(ERC721, AccessControlDefaultAdminRules)
+        override(ERC721Upgradeable, AccessControlDefaultAdminRulesUpgradeable)
         returns (bool)
     {
         return
@@ -222,4 +241,6 @@ contract ServiceBookingNFT is ERC721, ERC721Pausable, AccessControlDefaultAdminR
             interfaceId == type(IERC5192).interfaceId ||
             super.supportsInterface(interfaceId);
     }
+
+    function _authorizeUpgrade(address) internal override onlyRole(DEFAULT_ADMIN_ROLE) {}
 }

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {AccessControlDefaultAdminRules} from "@openzeppelin/contracts/access/extensions/AccessControlDefaultAdminRules.sol";
-import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
+import {Initializable} from "@openzeppelin/contracts/proxy/utils/Initializable.sol";
+import {UUPSUpgradeable} from "@openzeppelin/contracts/proxy/utils/UUPSUpgradeable.sol";
+import {AccessControlDefaultAdminRulesUpgradeable} from "@openzeppelin/contracts-upgradeable/access/extensions/AccessControlDefaultAdminRulesUpgradeable.sol";
+import {PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/utils/PausableUpgradeable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import {EIP712Upgradeable} from "@openzeppelin/contracts-upgradeable/utils/cryptography/EIP712Upgradeable.sol";
 import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -41,10 +43,12 @@ interface ISignatureTransfer {
 /// @title ServiceMarketplace
 /// @notice Batch purchase of service bookings, paying in native token or any ERC20 (by signed quote).
 contract ServiceMarketplace is
-    AccessControlDefaultAdminRules,
-    Pausable,
+    Initializable,
+    AccessControlDefaultAdminRulesUpgradeable,
+    PausableUpgradeable,
     ReentrancyGuard,
-    EIP712
+    EIP712Upgradeable,
+    UUPSUpgradeable
 {
     using SafeERC20 for IERC20;
     using Address for address payable;
@@ -56,7 +60,7 @@ contract ServiceMarketplace is
     uint96 public constant FEE_DENOMINATOR = 10_000;
 
     // --- Config ---
-    ServiceBookingNFT public immutable bookingNFT;
+    ServiceBookingNFT public bookingNFT;
 
     address public quoteSigner;     // backend signer that authorizes quotes
     address public feeRecipient;    // protocol treasury
@@ -118,7 +122,12 @@ contract ServiceMarketplace is
 
     event Withdrawal(address indexed payee, address indexed token, uint256 amount);
 
-    constructor(
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
+
+    function initialize(
         address defaultAdmin,
         uint48 adminDelay,
         ServiceBookingNFT bookingNFT_,
@@ -127,9 +136,13 @@ contract ServiceMarketplace is
         uint96 protocolFeeBps_,
         address permit2_
     )
-        AccessControlDefaultAdminRules(adminDelay, defaultAdmin)
-        EIP712("ServiceMarketplace", "1")
+        external
+        initializer
     {
+        __AccessControlDefaultAdminRules_init(adminDelay, defaultAdmin);
+        __Pausable_init();
+        __EIP712_init("ServiceMarketplace", "1");
+
         require(address(bookingNFT_) != address(0), "bookingNFT=0");
         require(quoteSigner_ != address(0), "quoteSigner=0");
         require(feeRecipient_ != address(0), "feeRecipient=0");
@@ -363,4 +376,6 @@ contract ServiceMarketplace is
         }
         return keccak256(abi.encodePacked(hashes));
     }
+
+    function _authorizeUpgrade(address) internal override onlyRole(DEFAULT_ADMIN_ROLE) {}
 }

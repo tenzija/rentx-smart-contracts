@@ -16,6 +16,9 @@ getContractFactory(name: 'MockERC20', signerOrOptions?: ethers.Signer | FactoryO
 getContractFactory(name: 'MockPermit2', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.MockPermit2__factory>
 getContractFactory(name: 'IWithdrawableMarketplace', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IWithdrawableMarketplace__factory>
 getContractFactory(name: 'ReentrantWithdrawer', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ReentrantWithdrawer__factory>
+getContractFactory(name: 'ServiceBookingNFTV2Mock', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceBookingNFTV2Mock__factory>
+getContractFactory(name: 'ServiceMarketplaceV2Mock', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceMarketplaceV2Mock__factory>
+getContractFactory(name: 'OpenZeppelinERC1967Proxy', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.OpenZeppelinERC1967Proxy__factory>
 getContractFactory(name: 'IERC5192', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.IERC5192__factory>
 getContractFactory(name: 'ServiceBookingNFT', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ServiceBookingNFT__factory>
 getContractFactory(name: 'ISignatureTransfer', signerOrOptions?: ethers.Signer | FactoryOptions): Promise<Contracts.ISignatureTransfer__factory>
@@ -27,6 +30,9 @@ getContractAt(name: 'MockERC20', address: string | ethers.Addressable, signer?: 
 getContractAt(name: 'MockPermit2', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.MockPermit2>
 getContractAt(name: 'IWithdrawableMarketplace', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IWithdrawableMarketplace>
 getContractAt(name: 'ReentrantWithdrawer', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ReentrantWithdrawer>
+getContractAt(name: 'ServiceBookingNFTV2Mock', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceBookingNFTV2Mock>
+getContractAt(name: 'ServiceMarketplaceV2Mock', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceMarketplaceV2Mock>
+getContractAt(name: 'OpenZeppelinERC1967Proxy', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.OpenZeppelinERC1967Proxy>
 getContractAt(name: 'IERC5192', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.IERC5192>
 getContractAt(name: 'ServiceBookingNFT', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ServiceBookingNFT>
 getContractAt(name: 'ISignatureTransfer', address: string | ethers.Addressable, signer?: ethers.Signer): Promise<Contracts.ISignatureTransfer>
@@ -38,6 +44,9 @@ deployContract(name: 'MockERC20', signerOrOptions?: ethers.Signer | DeployContra
 deployContract(name: 'MockPermit2', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockPermit2>
 deployContract(name: 'IWithdrawableMarketplace', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IWithdrawableMarketplace>
 deployContract(name: 'ReentrantWithdrawer', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReentrantWithdrawer>
+deployContract(name: 'ServiceBookingNFTV2Mock', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFTV2Mock>
+deployContract(name: 'ServiceMarketplaceV2Mock', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceMarketplaceV2Mock>
+deployContract(name: 'OpenZeppelinERC1967Proxy', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.OpenZeppelinERC1967Proxy>
 deployContract(name: 'IERC5192', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
 deployContract(name: 'ServiceBookingNFT', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFT>
 deployContract(name: 'ISignatureTransfer', signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ISignatureTransfer>
@@ -49,6 +58,9 @@ deployContract(name: 'MockERC20', args: any[], signerOrOptions?: ethers.Signer |
 deployContract(name: 'MockPermit2', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.MockPermit2>
 deployContract(name: 'IWithdrawableMarketplace', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IWithdrawableMarketplace>
 deployContract(name: 'ReentrantWithdrawer', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ReentrantWithdrawer>
+deployContract(name: 'ServiceBookingNFTV2Mock', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFTV2Mock>
+deployContract(name: 'ServiceMarketplaceV2Mock', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceMarketplaceV2Mock>
+deployContract(name: 'OpenZeppelinERC1967Proxy', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.OpenZeppelinERC1967Proxy>
 deployContract(name: 'IERC5192', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.IERC5192>
 deployContract(name: 'ServiceBookingNFT', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ServiceBookingNFT>
 deployContract(name: 'ISignatureTransfer', args: any[], signerOrOptions?: ethers.Signer | DeployContractOptions): Promise<Contracts.ISignatureTransfer>

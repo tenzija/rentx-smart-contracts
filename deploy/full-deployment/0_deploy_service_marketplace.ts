@@ -1,12 +1,20 @@
 //// npx hardhat deploy --network sepolia --tags full-deployment
-import { isAddress } from "ethers";
+import { Interface, isAddress } from "ethers";
 import { artifacts, deployScript } from "../../rocketh/deploy.js";
 
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+const EIP1967_IMPLEMENTATION_SLOT =
+  "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 
 function envStr(key: string, fallback: string) {
   const v = process.env[key];
   return v === undefined || v === null || v === "" ? fallback : v;
+}
+
+function envBool(key: string, fallback = false) {
+  const v = process.env[key];
+  if (v === undefined || v === null || v === "") return fallback;
+  return ["1", "true", "yes"].includes(v.toLowerCase());
 }
 
 function getEnvAddress(...keys: string[]) {
@@ -40,6 +48,24 @@ async function callWithRetry<T>(
   throw lastErr;
 }
 
+function encodeInitData(abi: any, functionName: string, args: unknown[]) {
+  return new Interface(abi).encodeFunctionData(functionName, args);
+}
+
+async function getProxyImplementationAddress(env: any, proxyAddress: string) {
+  const raw = (await env.network.provider.request({
+    method: "eth_getStorageAt",
+    params: [proxyAddress, EIP1967_IMPLEMENTATION_SLOT, "latest"],
+  })) as string;
+
+  if (!raw || raw === "0x" || /^0x0+$/.test(raw)) return null;
+
+  const candidate = `0x${raw.slice(-40)}`;
+  if (!isAddress(candidate)) return null;
+
+  return candidate;
+}
+
 export default deployScript(
   async (env: any) => {
     const { namedAccounts } = env;
@@ -58,11 +84,22 @@ export default deployScript(
           };
 
     const waitConfirmations = Number(envStr("WAIT_CONFIRMATIONS", "1"));
+    const doUpgrade = envBool("RCX_DO_UPGRADE", false);
+    const forceLegacyProxyRedeploy = envBool("RCX_REDEPLOY_LEGACY_AS_PROXY", false);
+    const proxyArtifact = (artifacts as any).OpenZeppelinERC1967Proxy;
+
+    if (!proxyArtifact) {
+      throw new Error(
+        "OpenZeppelinERC1967Proxy artifact missing. Run `npx hardhat compile` first."
+      );
+    }
 
     console.log("Deploy ServiceBookingNFT + ServiceMarketplace (full-deployment)");
     console.log("Deployer:", deployer);
     console.log("waitConfirmations:", waitConfirmations);
     console.log("Network:", env.network?.name ?? "unknown");
+    console.log("RCX_DO_UPGRADE:", doUpgrade);
+    console.log("RCX_REDEPLOY_LEGACY_AS_PROXY:", forceLegacyProxyRedeploy);
 
     // ------------------------------------------------------------
     // Configuration (env-first; sane defaults)
@@ -99,52 +136,150 @@ export default deployScript(
     if (!isAddress(permit2)) throw new Error(`permit2 invalid: ${permit2}`);
 
     // ------------------------------------------------------------
-    // Deploy / Attach ServiceBookingNFT
+    // Deploy implementation + proxy (ServiceBookingNFT)
     // ------------------------------------------------------------
-    const existingNft = await getOrNull("ServiceBookingNFT");
+    const bookingNFTImpl = await env.deploy("ServiceBookingNFT_Implementation", {
+      account: deployer,
+      artifact: artifacts.ServiceBookingNFT,
+      args: [],
+      confirmations: waitConfirmations,
+    });
+    console.log("ServiceBookingNFT impl:", bookingNFTImpl.address);
 
-    const bookingNFTDep =
-      existingNft?.address ??
-      (await env.deploy("ServiceBookingNFT", {
+    const existingNftProxy = await getOrNull("ServiceBookingNFT");
+    const existingNftImpl = existingNftProxy?.address
+      ? await getProxyImplementationAddress(env, existingNftProxy.address)
+      : null;
+
+    let bookingNFT = existingNftProxy;
+    let redeployNftProxy = false;
+
+    if (existingNftProxy?.address && !existingNftImpl) {
+      if (!forceLegacyProxyRedeploy) {
+        throw new Error(
+          `Existing deployment ServiceBookingNFT at ${existingNftProxy.address} is not an ERC1967 proxy. ` +
+            "Set RCX_REDEPLOY_LEGACY_AS_PROXY=1 to overwrite deployment metadata with a new proxy."
+        );
+      }
+      redeployNftProxy = true;
+    }
+
+    if (!bookingNFT?.address || redeployNftProxy) {
+      const initData = encodeInitData(artifacts.ServiceBookingNFT.abi, "initialize", [
+        deployer,
+        adminDelay,
+        nftName,
+        nftSymbol,
+        baseUri,
+      ]);
+
+      bookingNFT = await env.deploy("ServiceBookingNFT", {
         account: deployer,
-        artifact: artifacts.ServiceBookingNFT,
-        args: [deployer, adminDelay, nftName, nftSymbol, baseUri],
+        artifact: proxyArtifact,
+        args: [bookingNFTImpl.address, initData],
         confirmations: waitConfirmations,
-      }));
+        ...(redeployNftProxy ? { alwaysOverride: true } : {}),
+      });
+      console.log("ServiceBookingNFT proxy deployed:", bookingNFT.address);
+    } else {
+      console.log("ServiceBookingNFT proxy address:", bookingNFT.address);
+    }
 
-    const bookingNFT =
-      existingNft?.address
-        ? existingNft
-        : bookingNFTDep;
+    const currentNftImpl = await getProxyImplementationAddress(env, bookingNFT.address);
+    if (currentNftImpl && currentNftImpl.toLowerCase() !== bookingNFTImpl.address.toLowerCase()) {
+      if (doUpgrade) {
+        console.log(
+          `Upgrading ServiceBookingNFT proxy from ${currentNftImpl} to ${bookingNFTImpl.address}...`
+        );
+        await env.execute(bookingNFT, {
+          functionName: "upgradeToAndCall",
+          args: [bookingNFTImpl.address, "0x"],
+          account: deployer,
+          confirmations: waitConfirmations,
+        });
+      } else {
+        console.log(
+          `ServiceBookingNFT has newer implementation available (${bookingNFTImpl.address}) but RCX_DO_UPGRADE is disabled.`
+        );
+      }
+    } else if (currentNftImpl) {
+      console.log("ServiceBookingNFT proxy already points to latest implementation.");
+    }
 
     console.log("ServiceBookingNFT address:", bookingNFT.address);
 
     // ------------------------------------------------------------
-    // Deploy / Attach ServiceMarketplace
+    // Deploy implementation + proxy (ServiceMarketplace)
     // ------------------------------------------------------------
-    const existingMkt = await getOrNull("ServiceMarketplace");
+    const marketplaceImpl = await env.deploy("ServiceMarketplace_Implementation", {
+      account: deployer,
+      artifact: artifacts.ServiceMarketplace,
+      args: [],
+      confirmations: waitConfirmations,
+    });
+    console.log("ServiceMarketplace impl:", marketplaceImpl.address);
 
-    const marketplaceDep =
-      existingMkt?.address ??
-      (await env.deploy("ServiceMarketplace", {
+    const existingMktProxy = await getOrNull("ServiceMarketplace");
+    const existingMktImpl = existingMktProxy?.address
+      ? await getProxyImplementationAddress(env, existingMktProxy.address)
+      : null;
+
+    let marketplace = existingMktProxy;
+    let redeployMktProxy = false;
+
+    if (existingMktProxy?.address && !existingMktImpl) {
+      if (!forceLegacyProxyRedeploy) {
+        throw new Error(
+          `Existing deployment ServiceMarketplace at ${existingMktProxy.address} is not an ERC1967 proxy. ` +
+            "Set RCX_REDEPLOY_LEGACY_AS_PROXY=1 to overwrite deployment metadata with a new proxy."
+        );
+      }
+      redeployMktProxy = true;
+    }
+
+    if (!marketplace?.address || redeployMktProxy) {
+      const initData = encodeInitData(artifacts.ServiceMarketplace.abi, "initialize", [
+        deployer,
+        adminDelay,
+        bookingNFT.address,
+        quoteSigner,
+        feeRecipient,
+        protocolFeeBps,
+        permit2,
+      ]);
+
+      marketplace = await env.deploy("ServiceMarketplace", {
         account: deployer,
-        artifact: artifacts.ServiceMarketplace,
-        args: [
-          deployer,
-          adminDelay,
-          bookingNFT.address,
-          quoteSigner,
-          feeRecipient,
-          protocolFeeBps,
-          permit2,
-        ],
+        artifact: proxyArtifact,
+        args: [marketplaceImpl.address, initData],
         confirmations: waitConfirmations,
-      }));
+        ...(redeployMktProxy ? { alwaysOverride: true } : {}),
+      });
+      console.log("ServiceMarketplace proxy deployed:", marketplace.address);
+    } else {
+      console.log("ServiceMarketplace proxy address:", marketplace.address);
+    }
 
-    const marketplace =
-      existingMkt?.address
-        ? existingMkt
-        : marketplaceDep;
+    const currentMktImpl = await getProxyImplementationAddress(env, marketplace.address);
+    if (currentMktImpl && currentMktImpl.toLowerCase() !== marketplaceImpl.address.toLowerCase()) {
+      if (doUpgrade) {
+        console.log(
+          `Upgrading ServiceMarketplace proxy from ${currentMktImpl} to ${marketplaceImpl.address}...`
+        );
+        await env.execute(marketplace, {
+          functionName: "upgradeToAndCall",
+          args: [marketplaceImpl.address, "0x"],
+          account: deployer,
+          confirmations: waitConfirmations,
+        });
+      } else {
+        console.log(
+          `ServiceMarketplace has newer implementation available (${marketplaceImpl.address}) but RCX_DO_UPGRADE is disabled.`
+        );
+      }
+    } else if (currentMktImpl) {
+      console.log("ServiceMarketplace proxy already points to latest implementation.");
+    }
 
     console.log("ServiceMarketplace address:", marketplace.address);
 

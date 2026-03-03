@@ -7,3 +7,5 @@ export type { AlwaysValid1271Signer } from './AlwaysValid1271Signer.js';
 export type { FeeOnTransferERC20 } from './FeeOnTransferERC20.js';
 export type { MockERC20 } from './MockERC20.js';
 export type { MockPermit2 } from './MockPermit2.js';
+export type { ServiceBookingNFTV2Mock } from './ServiceBookingNFTV2Mock.js';
+export type { ServiceMarketplaceV2Mock } from './ServiceMarketplaceV2Mock.js';
