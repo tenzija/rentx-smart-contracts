@@ -14,19 +14,38 @@ describe("ServiceBookingNFT", function () {
   async function deployFixture() {
     const [admin, alice, bob, minter] = await ethers.getSigners();
 
-    const nft = await ethers.deployContract("ServiceBookingNFT", [
+    const nftImpl = await ethers.deployContract("ServiceBookingNFT");
+    const initData = nftImpl.interface.encodeFunctionData("initialize", [
       admin.address,
       0, // adminDelay
       "Service Booking NFT",
       "SBK",
       "ipfs://base/",
     ]);
+    const proxy = await ethers.deployContract("OpenZeppelinERC1967Proxy", [
+      await nftImpl.getAddress(),
+      initData,
+    ]);
+    const nft = await ethers.getContractAt(
+      "ServiceBookingNFT",
+      await proxy.getAddress(),
+    );
 
     const MINTER_ROLE = await nft.MINTER_ROLE();
     const MANAGER_ROLE = await nft.MANAGER_ROLE();
     const PAUSER_ROLE = await nft.PAUSER_ROLE();
 
-    return { admin, alice, bob, minter, nft, MINTER_ROLE, MANAGER_ROLE, PAUSER_ROLE };
+    return {
+      admin,
+      alice,
+      bob,
+      minter,
+      nft,
+      nftImpl,
+      MINTER_ROLE,
+      MANAGER_ROLE,
+      PAUSER_ROLE,
+    };
   }
 
   function sampleInput(overrides: Partial<any> = {}) {
@@ -60,6 +79,51 @@ describe("ServiceBookingNFT", function () {
 
     // sanity: random interface id is false
     expect(await nft.supportsInterface("0xffffffff")).to.equal(false);
+  });
+
+  it("UUPS: initializer cannot be called twice", async function () {
+    const { nft, admin } = await networkHelpers.loadFixture(deployFixture);
+
+    await expect(
+      nft.initialize(
+        admin.address,
+        0,
+        "Service Booking NFT",
+        "SBK",
+        "ipfs://base/",
+      ),
+    ).to.be.revertedWithCustomError(nft, "InvalidInitialization");
+  });
+
+  it("UUPS: only DEFAULT_ADMIN_ROLE can upgrade and state is preserved", async function () {
+    const { nft, admin, alice, minter, MINTER_ROLE } =
+      await networkHelpers.loadFixture(deployFixture);
+
+    await nft.connect(admin).grantRole(MINTER_ROLE, minter.address);
+    await nft.connect(minter).mint(alice.address, sampleInput());
+    expect(await nft.tokenURI(1)).to.equal("ipfs://base/1");
+
+    const v2Impl = await ethers.deployContract("ServiceBookingNFTV2Mock");
+    const DEFAULT_ADMIN_ROLE = await nft.DEFAULT_ADMIN_ROLE();
+
+    await expect(
+      nft.connect(alice).upgradeToAndCall(await v2Impl.getAddress(), "0x"),
+    )
+      .to.be.revertedWithCustomError(nft, "AccessControlUnauthorizedAccount")
+      .withArgs(alice.address, DEFAULT_ADMIN_ROLE);
+
+    await nft
+      .connect(admin)
+      .upgradeToAndCall(await v2Impl.getAddress(), "0x");
+
+    const nftV2 = await ethers.getContractAt(
+      "ServiceBookingNFTV2Mock",
+      await nft.getAddress(),
+    );
+
+    expect(await nftV2.version()).to.equal(2n);
+    expect(lower(await nft.ownerOf(1))).to.equal(lower(alice.address));
+    expect(await nft.tokenURI(1)).to.equal("ipfs://base/1");
   });
 
   it("booking()/locked() revert for non-existent tokenId", async function () {

@@ -114,6 +114,28 @@ async function signQuote(params: {
   return { itemsHash, digest, signature };
 }
 
+async function deployUupsProxy(contractName: string, initArgs: any[]): Promise<{
+  implementation: any;
+  proxy: any;
+  instance: any;
+}> {
+  const implementation = await ethers.deployContract(contractName);
+  const initData = implementation.interface.encodeFunctionData(
+    "initialize",
+    initArgs,
+  );
+  const proxy = await ethers.deployContract("OpenZeppelinERC1967Proxy", [
+    await implementation.getAddress(),
+    initData,
+  ]);
+  const instance = await ethers.getContractAt(
+    contractName as any,
+    await proxy.getAddress(),
+  );
+
+  return { implementation, proxy, instance };
+}
+
 describe("ServiceMarketplace", function () {
   async function deployFixture() {
     const [
@@ -127,13 +149,14 @@ describe("ServiceMarketplace", function () {
     ] = await ethers.getSigners();
     const chainId = (await ethers.provider.getNetwork()).chainId;
 
-    const bookingNFT = await ethers.deployContract("ServiceBookingNFT", [
-      admin.address,
-      0,
-      "Service Booking NFT",
-      "SBK",
-      "ipfs://base/",
-    ]);
+    const { implementation: bookingNFTImpl, instance: bookingNFT } =
+      await deployUupsProxy("ServiceBookingNFT", [
+        admin.address,
+        0,
+        "Service Booking NFT",
+        "SBK",
+        "ipfs://base/",
+      ]);
 
     const permit2 = await ethers.deployContract("MockPermit2", []);
     const erc20 = await ethers.deployContract("MockERC20", [
@@ -147,15 +170,16 @@ describe("ServiceMarketplace", function () {
 
     const protocolFeeBps = 200n;
 
-    const marketplace = await ethers.deployContract("ServiceMarketplace", [
-      admin.address,
-      0,
-      await bookingNFT.getAddress(),
-      quoteSigner.address,
-      feeRecipient.address,
-      protocolFeeBps,
-      await permit2.getAddress(),
-    ]);
+    const { implementation: marketplaceImpl, instance: marketplace } =
+      await deployUupsProxy("ServiceMarketplace", [
+        admin.address,
+        0,
+        await bookingNFT.getAddress(),
+        quoteSigner.address,
+        feeRecipient.address,
+        protocolFeeBps,
+        await permit2.getAddress(),
+      ]);
 
     // Grant MINTER_ROLE to marketplace
     const MINTER_ROLE = await bookingNFT.MINTER_ROLE();
@@ -173,7 +197,9 @@ describe("ServiceMarketplace", function () {
       provider1,
       provider2,
       bookingNFT,
+      bookingNFTImpl,
       marketplace,
+      marketplaceImpl,
       permit2,
       erc20,
       feeToken,
@@ -240,6 +266,97 @@ describe("ServiceMarketplace", function () {
     expect(lower(await marketplace.permit2())).to.equal(
       lower(ethers.ZeroAddress),
     );
+  });
+
+  it("UUPS: initializer cannot be called twice", async function () {
+    const {
+      marketplace,
+      admin,
+      bookingNFT,
+      quoteSigner,
+      feeRecipient,
+      protocolFeeBps,
+      permit2,
+    } = await networkHelpers.loadFixture(deployFixture);
+
+    await expect(
+      marketplace.initialize(
+        admin.address,
+        0,
+        await bookingNFT.getAddress(),
+        quoteSigner.address,
+        feeRecipient.address,
+        protocolFeeBps,
+        await permit2.getAddress(),
+      ),
+    ).to.be.revertedWithCustomError(marketplace, "InvalidInitialization");
+  });
+
+  it("UUPS: only DEFAULT_ADMIN_ROLE can upgrade and state is preserved", async function () {
+    const {
+      marketplace,
+      admin,
+      payer,
+      quoteSigner,
+      bookingNFT,
+      protocolFeeBps,
+      feeRecipient,
+      chainId,
+    } = await networkHelpers.loadFixture(deployFixture);
+
+    const now = BigInt(await networkHelpers.time.latest());
+    const q: Quote = {
+      payer: payer.address,
+      recipient: payer.address,
+      paymentToken: ethers.ZeroAddress,
+      totalAmount: 0n,
+      nonce: 999n,
+      expiresAt: now + 3600n,
+    };
+
+    const { signature } = await signQuote({
+      marketplaceAddress: await marketplace.getAddress(),
+      chainId,
+      quoteSigner,
+      q,
+      items: [],
+    });
+
+    await marketplace.connect(payer).purchase(q, [], signature, { value: 0n });
+    expect(await marketplace.nonceUsed(q.payer, q.nonce)).to.equal(true);
+
+    const v2Impl = await ethers.deployContract("ServiceMarketplaceV2Mock");
+    const DEFAULT_ADMIN_ROLE = await marketplace.DEFAULT_ADMIN_ROLE();
+
+    await expect(
+      marketplace
+        .connect(payer)
+        .upgradeToAndCall(await v2Impl.getAddress(), "0x"),
+    )
+      .to.be.revertedWithCustomError(
+        marketplace,
+        "AccessControlUnauthorizedAccount",
+      )
+      .withArgs(payer.address, DEFAULT_ADMIN_ROLE);
+
+    await marketplace
+      .connect(admin)
+      .upgradeToAndCall(await v2Impl.getAddress(), "0x");
+
+    const marketplaceV2 = await ethers.getContractAt(
+      "ServiceMarketplaceV2Mock",
+      await marketplace.getAddress(),
+    );
+
+    expect(await marketplaceV2.version()).to.equal(2n);
+    expect(await marketplace.protocolFeeBps()).to.equal(protocolFeeBps);
+    expect(lower(await marketplace.feeRecipient())).to.equal(
+      lower(feeRecipient.address),
+    );
+    expect(lower(await marketplace.bookingNFT())).to.equal(
+      lower(await bookingNFT.getAddress()),
+    );
+    expect(await marketplace.nonceUsed(q.payer, q.nonce)).to.equal(true);
   });
 
   it("pause/unpause blocks purchase (EnforcedPause)", async function () {
@@ -908,7 +1025,7 @@ describe("ServiceMarketplace", function () {
       await networkHelpers.loadFixture(deployFixture);
 
     // disabled
-    const marketplaceNoPermit2 = await ethers.deployContract(
+    const { instance: marketplaceNoPermit2 } = await deployUupsProxy(
       "ServiceMarketplace",
       [
         admin.address,

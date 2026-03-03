@@ -31,14 +31,15 @@ export declare namespace ISignatureTransfer {
     }
 
   export interface ServiceMarketplaceInterface extends Interface {
-    getFunction(nameOrSignature: "DEFAULT_ADMIN_ROLE" | "FEE_DENOMINATOR" | "OPERATOR_ROLE" | "PAUSER_ROLE" | "acceptDefaultAdminTransfer" | "beginDefaultAdminTransfer" | "bookingNFT" | "cancelDefaultAdminTransfer" | "changeDefaultAdminDelay" | "defaultAdmin" | "defaultAdminDelay" | "defaultAdminDelayIncreaseWait" | "eip712Domain" | "feeRecipient" | "getRoleAdmin" | "grantRole" | "hasRole" | "nonceUsed" | "owner" | "pause" | "paused" | "pending" | "pendingDefaultAdmin" | "pendingDefaultAdminDelay" | "permit2" | "protocolFeeBps" | "purchase" | "purchaseWithPermit2" | "quoteSigner" | "renounceRole" | "revokeRole" | "rollbackDefaultAdminDelay" | "setFeeRecipient" | "setPermit2" | "setProtocolFeeBps" | "setQuoteSigner" | "supportsInterface" | "unpause" | "withdraw"): FunctionFragment;
+    getFunction(nameOrSignature: "DEFAULT_ADMIN_ROLE" | "FEE_DENOMINATOR" | "OPERATOR_ROLE" | "PAUSER_ROLE" | "UPGRADE_INTERFACE_VERSION" | "acceptDefaultAdminTransfer" | "beginDefaultAdminTransfer" | "bookingNFT" | "cancelDefaultAdminTransfer" | "changeDefaultAdminDelay" | "defaultAdmin" | "defaultAdminDelay" | "defaultAdminDelayIncreaseWait" | "eip712Domain" | "feeRecipient" | "getRoleAdmin" | "grantRole" | "hasRole" | "initialize" | "nonceUsed" | "owner" | "pause" | "paused" | "pending" | "pendingDefaultAdmin" | "pendingDefaultAdminDelay" | "permit2" | "protocolFeeBps" | "proxiableUUID" | "purchase" | "purchaseWithPermit2" | "quoteSigner" | "renounceRole" | "revokeRole" | "rollbackDefaultAdminDelay" | "setFeeRecipient" | "setPermit2" | "setProtocolFeeBps" | "setQuoteSigner" | "supportsInterface" | "unpause" | "upgradeToAndCall" | "withdraw"): FunctionFragment;
 
-    getEvent(nameOrSignatureOrTopic: "DefaultAdminDelayChangeCanceled" | "DefaultAdminDelayChangeScheduled" | "DefaultAdminTransferCanceled" | "DefaultAdminTransferScheduled" | "EIP712DomainChanged" | "FeeRecipientUpdated" | "Paused" | "Permit2Updated" | "ProtocolFeeUpdated" | "Purchased" | "QuoteSignerUpdated" | "RoleAdminChanged" | "RoleGranted" | "RoleRevoked" | "Unpaused" | "Withdrawal"): EventFragment;
+    getEvent(nameOrSignatureOrTopic: "DefaultAdminDelayChangeCanceled" | "DefaultAdminDelayChangeScheduled" | "DefaultAdminTransferCanceled" | "DefaultAdminTransferScheduled" | "EIP712DomainChanged" | "FeeRecipientUpdated" | "Initialized" | "Paused" | "Permit2Updated" | "ProtocolFeeUpdated" | "Purchased" | "QuoteSignerUpdated" | "RoleAdminChanged" | "RoleGranted" | "RoleRevoked" | "Unpaused" | "Upgraded" | "Withdrawal"): EventFragment;
 
     encodeFunctionData(functionFragment: 'DEFAULT_ADMIN_ROLE', values?: undefined): string;
 encodeFunctionData(functionFragment: 'FEE_DENOMINATOR', values?: undefined): string;
 encodeFunctionData(functionFragment: 'OPERATOR_ROLE', values?: undefined): string;
 encodeFunctionData(functionFragment: 'PAUSER_ROLE', values?: undefined): string;
+encodeFunctionData(functionFragment: 'UPGRADE_INTERFACE_VERSION', values?: undefined): string;
 encodeFunctionData(functionFragment: 'acceptDefaultAdminTransfer', values?: undefined): string;
 encodeFunctionData(functionFragment: 'beginDefaultAdminTransfer', values: [AddressLike]): string;
 encodeFunctionData(functionFragment: 'bookingNFT', values?: undefined): string;
@@ -52,6 +53,7 @@ encodeFunctionData(functionFragment: 'feeRecipient', values?: undefined): string
 encodeFunctionData(functionFragment: 'getRoleAdmin', values: [BytesLike]): string;
 encodeFunctionData(functionFragment: 'grantRole', values: [BytesLike, AddressLike]): string;
 encodeFunctionData(functionFragment: 'hasRole', values: [BytesLike, AddressLike]): string;
+encodeFunctionData(functionFragment: 'initialize', values: [AddressLike, BigNumberish, AddressLike, AddressLike, AddressLike, BigNumberish, AddressLike]): string;
 encodeFunctionData(functionFragment: 'nonceUsed', values: [AddressLike, BigNumberish]): string;
 encodeFunctionData(functionFragment: 'owner', values?: undefined): string;
 encodeFunctionData(functionFragment: 'pause', values?: undefined): string;
@@ -61,6 +63,7 @@ encodeFunctionData(functionFragment: 'pendingDefaultAdmin', values?: undefined):
 encodeFunctionData(functionFragment: 'pendingDefaultAdminDelay', values?: undefined): string;
 encodeFunctionData(functionFragment: 'permit2', values?: undefined): string;
 encodeFunctionData(functionFragment: 'protocolFeeBps', values?: undefined): string;
+encodeFunctionData(functionFragment: 'proxiableUUID', values?: undefined): string;
 encodeFunctionData(functionFragment: 'purchase', values: [ServiceMarketplace.QuoteStruct, ServiceMarketplace.LineItemStruct[], BytesLike]): string;
 encodeFunctionData(functionFragment: 'purchaseWithPermit2', values: [ServiceMarketplace.QuoteStruct, ServiceMarketplace.LineItemStruct[], BytesLike, ISignatureTransfer.PermitTransferFromStruct, BytesLike]): string;
 encodeFunctionData(functionFragment: 'quoteSigner', values?: undefined): string;
@@ -73,12 +76,14 @@ encodeFunctionData(functionFragment: 'setProtocolFeeBps', values: [BigNumberish]
 encodeFunctionData(functionFragment: 'setQuoteSigner', values: [AddressLike]): string;
 encodeFunctionData(functionFragment: 'supportsInterface', values: [BytesLike]): string;
 encodeFunctionData(functionFragment: 'unpause', values?: undefined): string;
+encodeFunctionData(functionFragment: 'upgradeToAndCall', values: [AddressLike, BytesLike]): string;
 encodeFunctionData(functionFragment: 'withdraw', values: [AddressLike]): string;
 
     decodeFunctionResult(functionFragment: 'DEFAULT_ADMIN_ROLE', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'FEE_DENOMINATOR', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'OPERATOR_ROLE', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'PAUSER_ROLE', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'UPGRADE_INTERFACE_VERSION', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'acceptDefaultAdminTransfer', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'beginDefaultAdminTransfer', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'bookingNFT', data: BytesLike): Result;
@@ -92,6 +97,7 @@ decodeFunctionResult(functionFragment: 'feeRecipient', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'getRoleAdmin', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'grantRole', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'hasRole', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'initialize', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'nonceUsed', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'owner', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'pause', data: BytesLike): Result;
@@ -101,6 +107,7 @@ decodeFunctionResult(functionFragment: 'pendingDefaultAdmin', data: BytesLike): 
 decodeFunctionResult(functionFragment: 'pendingDefaultAdminDelay', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'permit2', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'protocolFeeBps', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'proxiableUUID', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'purchase', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'purchaseWithPermit2', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'quoteSigner', data: BytesLike): Result;
@@ -113,6 +120,7 @@ decodeFunctionResult(functionFragment: 'setProtocolFeeBps', data: BytesLike): Re
 decodeFunctionResult(functionFragment: 'setQuoteSigner', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'supportsInterface', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'unpause', data: BytesLike): Result;
+decodeFunctionResult(functionFragment: 'upgradeToAndCall', data: BytesLike): Result;
 decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
   }
 
@@ -181,6 +189,18 @@ decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
       export type InputTuple = [newRecipient: AddressLike];
       export type OutputTuple = [newRecipient: string];
       export interface OutputObject {newRecipient: string };
+      export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
+      export type Filter = TypedDeferredTopicFilter<Event>
+      export type Log = TypedEventLog<Event>
+      export type LogDescription = TypedLogDescription<Event>
+    }
+
+  
+
+    export namespace InitializedEvent {
+      export type InputTuple = [version: BigNumberish];
+      export type OutputTuple = [version: bigint];
+      export interface OutputObject {version: bigint };
       export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
       export type Filter = TypedDeferredTopicFilter<Event>
       export type Log = TypedEventLog<Event>
@@ -297,6 +317,18 @@ decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
 
   
 
+    export namespace UpgradedEvent {
+      export type InputTuple = [implementation: AddressLike];
+      export type OutputTuple = [implementation: string];
+      export interface OutputObject {implementation: string };
+      export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>
+      export type Filter = TypedDeferredTopicFilter<Event>
+      export type Log = TypedEventLog<Event>
+      export type LogDescription = TypedLogDescription<Event>
+    }
+
+  
+
     export namespace WithdrawalEvent {
       export type InputTuple = [payee: AddressLike, token: AddressLike, amount: BigNumberish];
       export type OutputTuple = [payee: string, token: string, amount: bigint];
@@ -368,6 +400,14 @@ decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
 
     
     PAUSER_ROLE: TypedContractMethod<
+      [],
+      [string],
+      'view'
+    >
+    
+
+    
+    UPGRADE_INTERFACE_VERSION: TypedContractMethod<
       [],
       [string],
       'view'
@@ -479,6 +519,14 @@ decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
     
 
     
+    initialize: TypedContractMethod<
+      [defaultAdmin: AddressLike, adminDelay: BigNumberish, bookingNFT_: AddressLike, quoteSigner_: AddressLike, feeRecipient_: AddressLike, protocolFeeBps_: BigNumberish, permit2_: AddressLike, ],
+      [void],
+      'nonpayable'
+    >
+    
+
+    
     nonceUsed: TypedContractMethod<
       [arg0: AddressLike, arg1: BigNumberish, ],
       [boolean],
@@ -546,6 +594,14 @@ decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
     protocolFeeBps: TypedContractMethod<
       [],
       [bigint],
+      'view'
+    >
+    
+
+    
+    proxiableUUID: TypedContractMethod<
+      [],
+      [string],
       'view'
     >
     
@@ -647,6 +703,14 @@ decodeFunctionResult(functionFragment: 'withdraw', data: BytesLike): Result;
     
 
     
+    upgradeToAndCall: TypedContractMethod<
+      [newImplementation: AddressLike, data: BytesLike, ],
+      [void],
+      'payable'
+    >
+    
+
+    
     withdraw: TypedContractMethod<
       [token: AddressLike, ],
       [void],
@@ -673,6 +737,11 @@ getFunction(nameOrSignature: 'OPERATOR_ROLE'): TypedContractMethod<
       'view'
     >;
 getFunction(nameOrSignature: 'PAUSER_ROLE'): TypedContractMethod<
+      [],
+      [string],
+      'view'
+    >;
+getFunction(nameOrSignature: 'UPGRADE_INTERFACE_VERSION'): TypedContractMethod<
       [],
       [string],
       'view'
@@ -742,6 +811,11 @@ getFunction(nameOrSignature: 'hasRole'): TypedContractMethod<
       [boolean],
       'view'
     >;
+getFunction(nameOrSignature: 'initialize'): TypedContractMethod<
+      [defaultAdmin: AddressLike, adminDelay: BigNumberish, bookingNFT_: AddressLike, quoteSigner_: AddressLike, feeRecipient_: AddressLike, protocolFeeBps_: BigNumberish, permit2_: AddressLike, ],
+      [void],
+      'nonpayable'
+    >;
 getFunction(nameOrSignature: 'nonceUsed'): TypedContractMethod<
       [arg0: AddressLike, arg1: BigNumberish, ],
       [boolean],
@@ -785,6 +859,11 @@ getFunction(nameOrSignature: 'permit2'): TypedContractMethod<
 getFunction(nameOrSignature: 'protocolFeeBps'): TypedContractMethod<
       [],
       [bigint],
+      'view'
+    >;
+getFunction(nameOrSignature: 'proxiableUUID'): TypedContractMethod<
+      [],
+      [string],
       'view'
     >;
 getFunction(nameOrSignature: 'purchase'): TypedContractMethod<
@@ -847,6 +926,11 @@ getFunction(nameOrSignature: 'unpause'): TypedContractMethod<
       [void],
       'nonpayable'
     >;
+getFunction(nameOrSignature: 'upgradeToAndCall'): TypedContractMethod<
+      [newImplementation: AddressLike, data: BytesLike, ],
+      [void],
+      'payable'
+    >;
 getFunction(nameOrSignature: 'withdraw'): TypedContractMethod<
       [token: AddressLike, ],
       [void],
@@ -859,6 +943,7 @@ getEvent(key: 'DefaultAdminTransferCanceled'): TypedContractEvent<DefaultAdminTr
 getEvent(key: 'DefaultAdminTransferScheduled'): TypedContractEvent<DefaultAdminTransferScheduledEvent.InputTuple, DefaultAdminTransferScheduledEvent.OutputTuple, DefaultAdminTransferScheduledEvent.OutputObject>;
 getEvent(key: 'EIP712DomainChanged'): TypedContractEvent<EIP712DomainChangedEvent.InputTuple, EIP712DomainChangedEvent.OutputTuple, EIP712DomainChangedEvent.OutputObject>;
 getEvent(key: 'FeeRecipientUpdated'): TypedContractEvent<FeeRecipientUpdatedEvent.InputTuple, FeeRecipientUpdatedEvent.OutputTuple, FeeRecipientUpdatedEvent.OutputObject>;
+getEvent(key: 'Initialized'): TypedContractEvent<InitializedEvent.InputTuple, InitializedEvent.OutputTuple, InitializedEvent.OutputObject>;
 getEvent(key: 'Paused'): TypedContractEvent<PausedEvent.InputTuple, PausedEvent.OutputTuple, PausedEvent.OutputObject>;
 getEvent(key: 'Permit2Updated'): TypedContractEvent<Permit2UpdatedEvent.InputTuple, Permit2UpdatedEvent.OutputTuple, Permit2UpdatedEvent.OutputObject>;
 getEvent(key: 'ProtocolFeeUpdated'): TypedContractEvent<ProtocolFeeUpdatedEvent.InputTuple, ProtocolFeeUpdatedEvent.OutputTuple, ProtocolFeeUpdatedEvent.OutputObject>;
@@ -868,6 +953,7 @@ getEvent(key: 'RoleAdminChanged'): TypedContractEvent<RoleAdminChangedEvent.Inpu
 getEvent(key: 'RoleGranted'): TypedContractEvent<RoleGrantedEvent.InputTuple, RoleGrantedEvent.OutputTuple, RoleGrantedEvent.OutputObject>;
 getEvent(key: 'RoleRevoked'): TypedContractEvent<RoleRevokedEvent.InputTuple, RoleRevokedEvent.OutputTuple, RoleRevokedEvent.OutputObject>;
 getEvent(key: 'Unpaused'): TypedContractEvent<UnpausedEvent.InputTuple, UnpausedEvent.OutputTuple, UnpausedEvent.OutputObject>;
+getEvent(key: 'Upgraded'): TypedContractEvent<UpgradedEvent.InputTuple, UpgradedEvent.OutputTuple, UpgradedEvent.OutputObject>;
 getEvent(key: 'Withdrawal'): TypedContractEvent<WithdrawalEvent.InputTuple, WithdrawalEvent.OutputTuple, WithdrawalEvent.OutputObject>;
 
     filters: {
@@ -894,6 +980,10 @@ getEvent(key: 'Withdrawal'): TypedContractEvent<WithdrawalEvent.InputTuple, With
 
       'FeeRecipientUpdated(address)': TypedContractEvent<FeeRecipientUpdatedEvent.InputTuple, FeeRecipientUpdatedEvent.OutputTuple, FeeRecipientUpdatedEvent.OutputObject>;
       FeeRecipientUpdated: TypedContractEvent<FeeRecipientUpdatedEvent.InputTuple, FeeRecipientUpdatedEvent.OutputTuple, FeeRecipientUpdatedEvent.OutputObject>;
+    
+
+      'Initialized(uint64)': TypedContractEvent<InitializedEvent.InputTuple, InitializedEvent.OutputTuple, InitializedEvent.OutputObject>;
+      Initialized: TypedContractEvent<InitializedEvent.InputTuple, InitializedEvent.OutputTuple, InitializedEvent.OutputObject>;
     
 
       'Paused(address)': TypedContractEvent<PausedEvent.InputTuple, PausedEvent.OutputTuple, PausedEvent.OutputObject>;
@@ -930,6 +1020,10 @@ getEvent(key: 'Withdrawal'): TypedContractEvent<WithdrawalEvent.InputTuple, With
 
       'Unpaused(address)': TypedContractEvent<UnpausedEvent.InputTuple, UnpausedEvent.OutputTuple, UnpausedEvent.OutputObject>;
       Unpaused: TypedContractEvent<UnpausedEvent.InputTuple, UnpausedEvent.OutputTuple, UnpausedEvent.OutputObject>;
+    
+
+      'Upgraded(address)': TypedContractEvent<UpgradedEvent.InputTuple, UpgradedEvent.OutputTuple, UpgradedEvent.OutputObject>;
+      Upgraded: TypedContractEvent<UpgradedEvent.InputTuple, UpgradedEvent.OutputTuple, UpgradedEvent.OutputObject>;
     
 
       'Withdrawal(address,address,uint256)': TypedContractEvent<WithdrawalEvent.InputTuple, WithdrawalEvent.OutputTuple, WithdrawalEvent.OutputObject>;

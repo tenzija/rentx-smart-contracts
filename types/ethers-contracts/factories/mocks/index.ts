@@ -6,3 +6,5 @@ export { AlwaysValid1271Signer__factory } from './AlwaysValid1271Signer__factory
 export { FeeOnTransferERC20__factory } from './FeeOnTransferERC20__factory.js';
 export { MockERC20__factory } from './MockERC20__factory.js';
 export { MockPermit2__factory } from './MockPermit2__factory.js';
+export { ServiceBookingNFTV2Mock__factory } from './ServiceBookingNFTV2Mock__factory.js';
+export { ServiceMarketplaceV2Mock__factory } from './ServiceMarketplaceV2Mock__factory.js';

@@ -4,3 +4,4 @@
 export * as serviceBookingNftSol from './ServiceBookingNFT.sol/index.js';
 export * as serviceMarketplaceSol from './ServiceMarketplace.sol/index.js';
 export * as mocks from './mocks/index.js';
+export { OpenZeppelinERC1967Proxy__factory } from './OpenZeppelinERC1967Proxy__factory.js';
